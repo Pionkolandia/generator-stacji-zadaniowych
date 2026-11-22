@@ -3934,6 +3934,164 @@ body {
   background: #6680f0;
 }
 
+/* Light glass interface: depth without the previous black surfaces. */
+body {
+  background: linear-gradient(135deg, #dfe8fb 0%, #f5f6f9 46%, #edf1f8 72%, #dce7fb 100%);
+  background-attachment: fixed;
+}
+
+.app-ui .brand-panel,
+.app-ui .generator-panel {
+  border: 1px solid rgba(255, 255, 255, 0.86);
+  background: rgba(255, 255, 255, 0.7);
+  box-shadow:
+    0 24px 70px rgba(41, 58, 112, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  -webkit-backdrop-filter: blur(24px) saturate(145%);
+  backdrop-filter: blur(24px) saturate(145%);
+}
+
+.app-ui .generator-panel {
+  background: rgba(255, 255, 255, 0.64);
+}
+
+.app-ui .panel {
+  background: rgba(255, 255, 255, 0.46);
+}
+
+.app-ui .brand-panel {
+  color: var(--ink);
+}
+
+.app-ui .brand-image {
+  background: rgba(255, 255, 255, 0.86);
+}
+
+.app-ui .brand-copy {
+  border-top-color: #4f6ef0;
+  background: rgba(245, 248, 255, 0.78);
+}
+
+.app-ui .brand-copy h1,
+.app-ui .lesson-stats dd,
+.app-ui .account-bar strong {
+  color: #111a38;
+}
+
+.app-ui .brand-copy p:last-child {
+  color: #5e667b;
+}
+
+.app-ui .lesson-stats,
+.app-ui .lesson-stats div {
+  border-color: rgba(63, 82, 146, 0.15);
+  background: rgba(237, 242, 255, 0.58);
+}
+
+.app-ui .lesson-stats dt,
+.app-ui .program-documents > strong {
+  color: #6b7388;
+}
+
+.app-ui .program-links {
+  background: transparent;
+}
+
+.app-ui .program-link.resource,
+.app-ui .program-documents a {
+  border-color: rgba(67, 84, 143, 0.18);
+  background: rgba(255, 255, 255, 0.62);
+  color: #27345f;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.86);
+}
+
+.app-ui .program-link.resource:hover,
+.app-ui .program-documents a:hover {
+  border-color: rgba(38, 71, 223, 0.42);
+  background: rgba(255, 255, 255, 0.88);
+}
+
+.app-ui .program-documents {
+  border-color: rgba(63, 82, 146, 0.16);
+}
+
+.app-ui .timer-launch {
+  border-color: rgba(63, 82, 146, 0.2);
+  background: rgba(255, 255, 255, 0.76);
+  color: #15214a;
+  box-shadow: 0 10px 24px rgba(47, 67, 130, 0.09);
+}
+
+.app-ui .account-bar {
+  border-bottom-color: rgba(63, 82, 146, 0.14);
+  background: rgba(255, 255, 255, 0.68);
+}
+
+.app-ui .account-trigger {
+  background: #2647df;
+  box-shadow: 0 9px 22px rgba(38, 71, 223, 0.2);
+}
+
+.app-ui .account-trigger:hover {
+  background: #183bc8;
+}
+
+.app-ui .stepper {
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  border-top: 0;
+  background: rgba(236, 241, 253, 0.72);
+  box-shadow:
+    0 14px 36px rgba(39, 57, 112, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: blur(18px) saturate(140%);
+}
+
+.app-ui .step-chip {
+  border-color: rgba(63, 82, 146, 0.2);
+  background: rgba(255, 255, 255, 0.52);
+  color: #626b81;
+}
+
+.app-ui .step-chip span {
+  background: rgba(216, 224, 246, 0.78);
+  color: #536079;
+}
+
+.app-ui .step-chip.active {
+  border-color: rgba(38, 71, 223, 0.7);
+  background: rgba(38, 71, 223, 0.92);
+  color: #fff;
+  box-shadow: 0 10px 24px rgba(38, 71, 223, 0.2);
+}
+
+.app-ui .step-chip.done {
+  border-color: rgba(44, 142, 108, 0.42);
+  background: rgba(226, 248, 240, 0.8);
+  color: #17664f;
+}
+
+.app-ui .preset-card.active {
+  border-color: rgba(38, 71, 223, 0.7);
+  background: rgba(38, 71, 223, 0.94);
+  box-shadow: 0 16px 34px rgba(38, 71, 223, 0.2);
+}
+
+.app-ui .preset-card,
+.app-ui .calc-box,
+.app-ui .summary-item,
+.app-ui .station-card {
+  background: rgba(255, 255, 255, 0.64);
+  box-shadow: 0 10px 26px rgba(43, 61, 116, 0.06);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+
+.app-ui .station-number,
+.app-ui .range-table th {
+  background: #2747c9;
+}
+
 @media print {
   body {
     background: #fff;
