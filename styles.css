@@ -3891,6 +3891,49 @@ body {
   }
 }
 
+/* Brand-blue interface accents. Keep the orange player-B print system unchanged. */
+.app-ui {
+  --orange: #2647df;
+  --orange-deep: #18318f;
+  --orange-soft: #eef2ff;
+}
+
+.app-ui .brand-copy .eyebrow,
+.app-ui .panel-heading .eyebrow {
+  color: #6f89ff;
+}
+
+.app-ui .program-link.primary:hover {
+  background: #183bc8;
+}
+
+.app-ui .program-link.materials {
+  border-left-color: #6f89ff;
+}
+
+.app-ui .rentals-launch {
+  box-shadow: 0 10px 26px rgba(38, 71, 223, 0.22);
+}
+
+.app-ui .step-chip.active span {
+  color: #18318f;
+}
+
+.app-ui .preset-card:nth-child(3) {
+  --preset-accent: #6680f0;
+}
+
+.app-ui .custom-set-entry,
+.app-ui .custom-add {
+  border-color: #c6d0ff;
+  background: #f7f9ff;
+}
+
+.app-ui .calc-box:nth-child(3)::before,
+.app-ui .summary-item:nth-child(3)::before {
+  background: #6680f0;
+}
+
 @media print {
   body {
     background: #fff;
