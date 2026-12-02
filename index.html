@@ -76,6 +76,7 @@
       }
     </script>
     <link rel="stylesheet" href="/styles.css?v=20261202-5">
+    <link rel="stylesheet" href="/characters.css?v=20261202-1">
   </head>
   <body>
     <main class="app">
@@ -179,7 +180,10 @@
                 <h3 id="customSetTitle">Nie korzystasz z gotowego pakietu?</h3>
                 <p>Stwórz własny zestaw z gier, które masz. Samodzielnie ustawisz liczbę uczniów i przypiszesz gry do stanowisk.</p>
               </div>
-              <button class="btn custom-set-button" id="createCustomSetBtn" type="button" aria-pressed="true">Stwórz własny zestaw</button>
+              <div class="smart-action smart-action--pencil">
+                <img class="smart-character" src="/assets/characters/pencil.png" width="240" height="314" alt="" aria-hidden="true" draggable="false">
+                <button class="btn custom-set-button" id="createCustomSetBtn" type="button" aria-pressed="true">Stwórz własny zestaw</button>
+              </div>
             </section>
 
             <section class="saved-presets hidden" id="savedSetsSection" aria-labelledby="savedSetsTitle">
@@ -227,7 +231,10 @@
             <p class="notice warning hidden" id="minNote">Do rotacji potrzebne są co najmniej 3 stanowiska, czyli minimum 6 uczniów.</p>
 
             <div class="actions">
-              <button class="btn primary" id="toStep2" type="button">Przejdź do gier</button>
+              <div class="smart-action">
+                <img class="smart-character" src="/assets/characters/ready.png" width="276" height="338" alt="" aria-hidden="true" draggable="false">
+                <button class="btn primary" id="toStep2" type="button">Przejdź do gier</button>
+              </div>
             </div>
           </section>
 
@@ -313,7 +320,10 @@
 
             <div class="actions">
               <button class="btn ghost" id="back2" type="button">Wstecz</button>
-              <button class="btn primary" id="toStep4" type="button">Generuj karty</button>
+              <div class="smart-action">
+                <img class="smart-character" src="/assets/characters/thinking.png" width="294" height="324" alt="" aria-hidden="true" draggable="false">
+                <button class="btn primary" id="toStep4" type="button">Generuj karty</button>
+              </div>
             </div>
           </section>
 

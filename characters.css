@@ -1,0 +1,86 @@
+.smart-character {
+  display: block;
+  width: 84px;
+  height: 100px;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+  mix-blend-mode: multiply;
+  transform-origin: 50% 90%;
+}
+
+.smart-action {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-end;
+  flex-shrink: 0;
+  max-width: 100%;
+  padding-top: 96px;
+}
+
+.smart-action > .smart-character {
+  position: absolute;
+  top: 3px;
+  right: 12px;
+}
+
+.smart-action > :is(button, a) {
+  transform-origin: 70% 50%;
+  transition: transform 180ms ease, box-shadow 180ms ease;
+}
+
+.smart-action--pencil { padding-top: 84px; }
+.smart-action--pencil > .smart-character { width: 70px; height: 86px; right: 20px; }
+.smart-action--delivery { width: 100%; }
+.smart-action--delivery > .smart-character { width: 104px; right: 24px; }
+.actions:has(> .smart-action) { align-items: flex-end; }
+
+.smart-heading {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  min-width: 0;
+}
+.smart-heading > div { min-width: 0; }
+.smart-heading > .smart-character { flex: 0 0 84px; }
+
+@keyframes smart-hop {
+  0%, 100% { transform: translateY(0) rotate(0); }
+  35% { transform: translateY(-12px) rotate(-6deg); }
+  65% { transform: translateY(1px) rotate(3deg); }
+  82% { transform: translateY(-3px) rotate(-2deg); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .smart-action:focus-within > .smart-character { animation: smart-hop 700ms ease both; }
+  .smart-action:focus-within > :is(.btn, .rentals-form-link) { transform: translateY(2px) rotate(-1deg); }
+  @media (hover: hover) {
+    .smart-action:hover > .smart-character,
+    .smart-heading:hover > .smart-character { animation: smart-hop 700ms ease both; }
+    .smart-action:hover > :is(.btn, .rentals-form-link) { transform: translateY(2px) rotate(-1deg); }
+  }
+}
+
+@media (max-width: 640px) {
+  .custom-set-entry > .smart-action,
+  .actions > .smart-action { width: 100%; }
+  .smart-heading { gap: 10px; }
+  .smart-heading > .smart-character { flex-basis: 54px; width: 54px; height: 72px; }
+  .account-top .smart-heading { flex-direction: column; align-items: flex-start; }
+  .account-top .smart-heading > .smart-character { order: -1; flex-basis: auto; height: 64px; }
+  .smart-action { padding-top: 80px; }
+  .smart-action > .smart-character { width: 68px; height: 84px; }
+  .smart-action--delivery > .smart-character { width: 90px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .smart-character,
+  .smart-action > :is(button, a) { animation: none !important; transition: none !important; transform: none !important; }
+}
+
+@media print {
+  .smart-character { display: none !important; }
+  .smart-action { padding-top: 0; }
+}

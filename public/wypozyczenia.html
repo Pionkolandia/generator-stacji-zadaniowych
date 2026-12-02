@@ -19,6 +19,7 @@
     <link rel="apple-touch-icon" href="/assets/favicon.png">
     <link rel="stylesheet" href="/styles.css?v=20261122-2">
     <link rel="stylesheet" href="/rentals.css?v=20261202-1">
+    <link rel="stylesheet" href="/characters.css?v=20261202-1">
   </head>
   <body class="rentals-page">
     <main class="rentals-page-main">
@@ -40,7 +41,10 @@
             <p>Sprawdź dostępność zestawów Junior, Ekspert i Master, a następnie wybierz dogodny termin w formularzu.</p>
           </div>
           <div class="rentals-intro-actions">
-            <a class="rentals-form-link" href="https://forms.gle/4yJmiWC4kB9HnSFP6" target="_blank" rel="noopener noreferrer">Zgłoś wypożyczenie</a>
+            <div class="smart-action smart-action--delivery">
+              <img class="smart-character" src="/assets/characters/delivery.png" width="340" height="322" alt="" aria-hidden="true" draggable="false">
+              <a class="rentals-form-link" href="https://forms.gle/4yJmiWC4kB9HnSFP6" target="_blank" rel="noopener noreferrer">Zgłoś wypożyczenie</a>
+            </div>
             <div class="rentals-sync-area">
               <button class="rentals-sync hidden" id="syncRentalsBtn" type="button">Pobierz aktualne dane</button>
               <a class="rentals-admin-login" id="rentalsAdminLogin" href="/konto">Aktualizacja danych · konto administratora</a>
