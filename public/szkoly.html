@@ -18,7 +18,7 @@
     <link rel="shortcut icon" href="/favicon.ico">
     <link rel="apple-touch-icon" href="/assets/favicon.png">
     <link rel="stylesheet" href="/styles.css?v=20261122-2">
-    <link rel="stylesheet" href="/schools.css?v=20260817-1">
+    <link rel="stylesheet" href="/schools.css?v=20261202-2">
   </head>
   <body class="schools-page">
     <main class="schools-page-main">
@@ -47,6 +47,10 @@
       </aside>
 
       <section class="schools-overview" aria-labelledby="schoolsOverviewTitle">
+        <div class="schools-view-tabs" role="tablist" aria-label="Widok placówek">
+          <button type="button" role="tab" id="schoolsListTab" aria-selected="true" aria-controls="provinceChart">Lista</button>
+          <button type="button" role="tab" id="schoolsMapTab" aria-selected="false" aria-controls="schoolsMapPanel" tabindex="-1">Mapa</button>
+        </div>
         <div class="schools-overview-head">
           <div>
             <p class="eyebrow">Program w liczbach</p>
@@ -60,7 +64,7 @@
         <div class="schools-kpis">
           <div class="schools-kpi primary">
             <strong id="schoolsTotalCounter">0</strong>
-            <span>Szkół w programie</span>
+            <span>Placówek w programie</span>
           </div>
           <div class="schools-kpi">
             <strong id="provincesTotalCounter">0</strong>
@@ -71,7 +75,16 @@
             <span id="largestProvinceLabel">Największa reprezentacja</span>
           </div>
         </div>
-        <div class="province-chart" id="provinceChart" aria-label="Liczba szkół według województw"></div>
+        <div class="province-chart" id="provinceChart" role="tabpanel" aria-labelledby="schoolsListTab"></div>
+        <div class="schools-map-panel" id="schoolsMapPanel" role="tabpanel" aria-labelledby="schoolsMapTab" hidden>
+          <div class="schools-map-heading"><h3>Placówki w województwach</h3><span id="schoolsMapSelection">Cała Polska</span></div>
+          <div class="schools-map-layout">
+            <div class="schools-map-canvas" id="schoolsMapCanvas" aria-label="Mapa Polski"><p>Wczytywanie mapy…</p></div>
+            <div class="schools-map-regions" id="schoolsMapRegions" aria-label="Województwa i liczba placówek"></div>
+          </div>
+          <p class="schools-map-source">Granice: Państwowy Rejestr Granic, Geoportal GIOŚ. Liczby: ta sama baza co lista placówek.</p>
+          <p class="schools-map-source" id="schoolsMapMissing" hidden></p>
+        </div>
       </section>
 
       <section class="schools-directory" aria-label="Wyszukiwarka szkół">
@@ -146,6 +159,7 @@
     </footer>
 
     <script src="/firebase-config.js"></script>
-    <script src="/schools.js?v=20260818-3" defer></script>
+    <script src="/school-map.js?v=20261202-2" defer></script>
+    <script src="/schools.js?v=20261202-2" defer></script>
   </body>
 </html>

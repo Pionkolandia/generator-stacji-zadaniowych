@@ -48,14 +48,42 @@ init().catch(showLoadError);
 
 async function init() {
   bindEvents();
+  initializeViews();
 
-  const response = await fetch("/schools-data.json?v=20260814-1");
+  const response = await fetch("/schools-data.json", { cache: "no-store" });
   if (!response.ok) throw new Error(`Błąd pobierania danych: ${response.status}`);
 
   applySchoolData(await response.json());
   initializeOnlineSchools().catch((error) => {
     console.warn("Nie udało się połączyć z aktualizowaną listą szkół.", error);
   });
+}
+
+function initializeViews() {
+  const tabs = [document.getElementById("schoolsListTab"), document.getElementById("schoolsMapTab")];
+  function showMap(map, updateUrl = true) {
+    tabs.forEach((tab, index) => {
+      const active = map === Boolean(index);
+      tab.setAttribute("aria-selected", active);
+      tab.tabIndex = active ? 0 : -1;
+    });
+    ui.provinceChart.hidden = map;
+    document.getElementById("schoolsMapPanel").hidden = !map;
+    if (map) SchoolMap.load();
+    if (updateUrl) history.replaceState(null, "", map ? "#mapa" : "#lista");
+  }
+  tabs.forEach((tab, index) => {
+    tab.addEventListener("click", () => showMap(Boolean(index)));
+    tab.addEventListener("keydown", event => {
+      if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+      event.preventDefault();
+      const next = event.key === "Home" ? 0 : event.key === "End" ? 1 : 1 - index;
+      showMap(Boolean(next));
+      tabs[next].focus();
+    });
+  });
+  window.addEventListener("hashchange", () => showMap(location.hash === "#mapa", false));
+  showMap(location.hash === "#mapa", false);
 }
 
 function showLoadError(error) {
@@ -259,7 +287,7 @@ async function initializeOnlineSchools() {
   const { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup } = await import(
     `https://www.gstatic.com/firebasejs/${FIREBASE_VERSION}/firebase-auth.js`
   );
-  const { doc, getDoc, getFirestore, serverTimestamp, setDoc } = await import(
+  const { doc, onSnapshot, getFirestore, serverTimestamp, setDoc } = await import(
     `https://www.gstatic.com/firebasejs/${FIREBASE_VERSION}/firebase-firestore.js`
   );
 
@@ -276,10 +304,9 @@ async function initializeOnlineSchools() {
     if (!canSyncSchools) ui.syncStatus.textContent = "";
   });
 
-  const snapshot = await getDoc(schoolsDocument);
-  if (snapshot.exists() && Array.isArray(snapshot.data().rows)) {
-    applySchoolData(snapshot.data().rows);
-  }
+  onSnapshot(schoolsDocument, snapshot => {
+    if (snapshot.exists() && Array.isArray(snapshot.data().rows)) applySchoolData(snapshot.data().rows);
+  }, () => { ui.syncStatus.textContent = "Wyświetlamy ostatnią dostępną listę placówek."; });
 }
 
 async function syncSchoolsFromGoogle() {
@@ -402,6 +429,13 @@ function applyFilters() {
 
   const pages = Math.max(1, Math.ceil(filteredSchools.length / PAGE_SIZE));
   currentPage = Math.min(currentPage, pages);
+  SchoolMap.update(schools, province, selectedProvince => {
+    ui.province.value = selectedProvince;
+    ui.county.value = "";
+    populateCounties();
+    currentPage = 1;
+    applyFilters();
+  });
   render();
 }
 

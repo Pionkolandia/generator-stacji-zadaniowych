@@ -2,6 +2,43 @@
   min-width: 320px;
 }
 
+.schools-page [hidden] { display: none !important; }
+.schools-view-tabs { display: flex; gap: 6px; border-bottom: 1px solid var(--line); margin-bottom: 24px; }
+.schools-view-tabs button { border: 0; border-bottom: 3px solid transparent; padding: 14px 28px; background: transparent; color: var(--muted); font-size: 1rem; font-weight: 750; }
+.schools-view-tabs button[aria-selected="true"] { color: #155eb0; border-bottom-color: #155eb0; }
+.schools-view-tabs button:focus-visible { outline: 3px solid #197b65; outline-offset: -3px; }
+.schools-map-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.schools-map-heading h3 { font-size: 1.4rem; margin: 0; color: var(--blue-deep); }
+.schools-map-heading > span { color: #155eb0; font-weight: 650; text-transform: capitalize; }
+.schools-map-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 32px; padding: 20px 0; }
+.schools-map-canvas { min-width: 0; aspect-ratio: 640/600; }
+.schools-map-canvas svg { width: 100%; height: auto; display: block; overflow: visible; }
+.schools-map-region { cursor: pointer; outline: none; }
+.schools-map-region path { stroke: white; stroke-width: 2; stroke-linejoin: round; fill: #dce8f9; transition: fill 150ms; }
+.schools-map-region.tone-high path { fill: #396ac6; }
+.schools-map-region.tone-medium path { fill: #88abe4; }
+.schools-map-region.tone-empty path { fill: #edf0f4; }
+.schools-map-region:hover path { fill: #23549f; }
+.schools-map-region[aria-pressed="true"] path { fill: #173c85; stroke: #112a59; stroke-width: 2.5; }
+.schools-map-region:focus-visible path { stroke: #14826b; stroke-width: 4; }
+.schools-map-region circle { fill: white; stroke: #2f56ae; stroke-width: 1.5; pointer-events: none; }
+.schools-map-region text { fill: #1d3977; font-size: 19px; font-weight: 750; pointer-events: none; }
+.schools-map-regions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.schools-map-regions button { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 56px; padding: 10px 12px; border: 1px solid #cad9f0; border-radius: 8px; background: white; color: #294b82; font-weight: 650; text-align: left; font-size: .88rem; }
+.schools-map-regions button span { overflow-wrap: anywhere; }
+.schools-map-regions button strong { padding: 4px 7px; border-radius: 4px; background: #e9f1ff; color: #164b8e; font-variant-numeric: tabular-nums; min-width: 32px; text-align: center; }
+.schools-map-regions button:hover, .schools-map-regions button[aria-pressed="true"] { border-color: #2867b8; background: #e9f2ff; }
+.schools-map-regions button:focus-visible { outline: 3px solid #197b65; outline-offset: 2px; }
+.schools-map-regions button:disabled { opacity: .6; cursor: default; }
+.schools-map-source { color: var(--muted); font-size: .76rem; margin: 14px 0 0; }
+@media (max-width: 1100px) { .schools-map-layout { grid-template-columns: 1fr; } .schools-map-canvas { max-width: 640px; width: 100%; margin: auto; } }
+@media (max-width: 480px) {
+  .schools-map-heading { align-items: flex-start; flex-direction: column; }
+  .schools-map-regions { grid-template-columns: 1fr; }
+  .schools-map-region text { font-size: 26px; }
+  .schools-map-region circle { r: 25px; }
+}
+
 .schools-page-main {
   width: min(1380px, calc(100% - 40px));
   margin: 0 auto;

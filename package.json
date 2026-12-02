@@ -12,5 +12,8 @@
     "stacje-zadaniowe",
     "smartgames"
   ],
-  "license": "UNLICENSED"
+  "license": "UNLICENSED",
+  "dependencies": {
+    "google-auth-library": "11.3.4"
+  }
 }

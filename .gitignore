@@ -2,3 +2,6 @@ AGENTS.md
 .DS_Store
 .vercel
 outputs/
+node_modules/
+.env*
+!.env.example

@@ -67,6 +67,9 @@ let currentGallerySlide = 0;
 let galleryTrigger = null;
 let currentData = null;
 let selectedTerm = null;
+let autoSyncState = "loading";
+let refreshPending = false;
+let lastRefreshAttempt = 0;
 
 init().catch(showLoadError);
 
@@ -82,7 +85,30 @@ async function init() {
     showLoadError(error);
   }
   initializeOnlineRentals().catch(showConnectionWarning);
-  window.setInterval(updateFreshness, 60000);
+  refreshRentalData();
+  window.setInterval(() => { updateFreshness(); refreshRentalData(); }, 60000);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) refreshRentalData();
+  });
+  window.addEventListener("focus", refreshRentalData);
+}
+
+async function refreshRentalData() {
+  if (document.hidden || refreshPending || Date.now() - lastRefreshAttempt < 15000) return;
+  refreshPending = true;
+  lastRefreshAttempt = Date.now();
+  try {
+    const response = await fetch("/api/rentals", { cache: "no-store", signal: AbortSignal.timeout(15000) });
+    if (!response.ok) throw new Error("Calendar unavailable");
+    const data = RentalModel.validateData(await response.json());
+    autoSyncState = "ready";
+    applyRentalData(data);
+  } catch {
+    autoSyncState = "error";
+  } finally {
+    refreshPending = false;
+    updateFreshness();
+  }
 }
 
 function initializeGallery() {
@@ -163,7 +189,13 @@ function applyRentalData(data) {
   data = RentalModel.validateData(data);
   // An old Firestore document must never overwrite a newer published snapshot.
   if (currentData && RentalModel.timestamp(data.updatedAt) < RentalModel.timestamp(currentData.updatedAt)) return;
+  const unchanged = currentData && JSON.stringify(currentData.terms) === JSON.stringify(data.terms);
   currentData = data;
+  if (unchanged) {
+    ui.updatedAt.textContent = `Ostatni odczyt arkusza: ${formatUpdatedAt(data.updatedAt)}`;
+    updateFreshness();
+    return;
+  }
   const { terms } = data;
 
   const totalCapacity = EXPECTED_TERMS * SETS.length * CAPACITY_PER_SET;
@@ -196,15 +228,19 @@ function applyRentalData(data) {
 function updateFreshness() {
   if (!currentData) return;
   const stale = Date.now() - RentalModel.timestamp(currentData.updatedAt) > 48 * 60 * 60 * 1000;
-  ui.freshness.classList.toggle("is-stale", stale);
+  ui.freshness.classList.toggle("is-stale", stale || autoSyncState === "error");
   ui.freshness.textContent = stale
     ? "Dane mają ponad 48 godzin. Dostępność wymaga potwierdzenia u organizatora."
-    : `Stan rezerwacji z ${formatUpdatedAt(currentData.updatedAt)}. Zmiany w arkuszu publikuje administrator.`;
+    : autoSyncState === "ready"
+      ? "Aktualizacja automatyczna co minutę. Zmiany w arkuszu mogą pojawić się z opóźnieniem do 2 minut."
+      : autoSyncState === "error"
+        ? `Nie udało się odświeżyć danych. Pokazujemy stan z ${formatUpdatedAt(currentData.updatedAt)}. Ponowimy próbę automatycznie.`
+        : "Sprawdzamy aktualny stan rezerwacji…";
 }
 
 function showConnectionWarning(error) {
   console.warn("Nie udało się połączyć z aktualizowaną dostępnością wypożyczeń.", error);
-  ui.syncStatus.textContent = "Brak połączenia z bazą. Wyświetlamy ostatni dostępny zapis.";
+  if (autoSyncState !== "ready") ui.syncStatus.textContent = "Brak połączenia z bazą. Wyświetlamy ostatni dostępny zapis.";
 }
 
 function renderTermNavigator() {
