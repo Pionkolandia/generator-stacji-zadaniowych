@@ -1,6 +1,6 @@
 "use strict";
 
-const PAGE_SIZE = 200;
+const PAGE_SIZE = 100;
 const SCHOOL_EDITOR_EMAILS = new Set([
   "wiechowscy@gmail.com",
   "jtrychta@iuvi.pl",
@@ -26,9 +26,6 @@ const ui = {
   empty: document.getElementById("schoolsEmpty"),
   error: document.getElementById("schoolsError"),
   pagination: document.getElementById("schoolsPagination"),
-  pageNumber: document.getElementById("schoolsPageNumber"),
-  previous: document.getElementById("schoolsPrevPage"),
-  next: document.getElementById("schoolsNextPage"),
   totalCounter: document.getElementById("schoolsTotalCounter"),
   provincesCounter: document.getElementById("provincesTotalCounter"),
   largestProvinceCounter: document.getElementById("largestProvinceCounter"),
@@ -206,8 +203,6 @@ function bindEvents() {
     applyFilters();
     ui.search.focus();
   });
-  ui.previous.addEventListener("click", () => changePage(currentPage - 1));
-  ui.next.addEventListener("click", () => changePage(currentPage + 1));
   ui.sync.addEventListener("click", syncSchoolsFromGoogle);
 }
 
@@ -449,12 +444,27 @@ function render() {
   ui.pageInfo.textContent = filteredSchools.length
     ? `Wyświetlane ${start + 1}–${start + pageRows.length} z ${filteredSchools.length}`
     : "";
-  ui.pageNumber.textContent = `Strona ${currentPage} z ${pages}`;
-  ui.previous.disabled = currentPage === 1;
-  ui.next.disabled = currentPage === pages;
+  renderPagination(pages);
   ui.empty.classList.toggle("hidden", filteredSchools.length !== 0);
   ui.tableWrap.classList.toggle("hidden", filteredSchools.length === 0);
   ui.pagination.classList.toggle("hidden", filteredSchools.length <= PAGE_SIZE);
+}
+
+function renderPagination(pages) {
+  const restoreFocus = ui.pagination.contains(document.activeElement);
+  const buttons = Array.from({ length: pages }, (_, index) => {
+    const page = index + 1;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = page;
+    button.setAttribute("aria-label", `Strona ${page}`);
+    button.setAttribute("aria-controls", "schoolsTableBody");
+    if (page === currentPage) button.setAttribute("aria-current", "page");
+    button.addEventListener("click", () => changePage(page));
+    return button;
+  });
+  ui.pagination.replaceChildren(...buttons);
+  if (restoreFocus) buttons[currentPage - 1]?.focus({ preventScroll: true });
 }
 
 function createRow(school) {
@@ -491,5 +501,4 @@ function changePage(page) {
   if (page < 1 || page > pages || page === currentPage) return;
   currentPage = page;
   render();
-  document.querySelector(".schools-results-bar").scrollIntoView({ behavior: "smooth", block: "start" });
 }

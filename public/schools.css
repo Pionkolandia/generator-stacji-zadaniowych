@@ -473,42 +473,33 @@
 
 .schools-pagination {
   display: flex;
-  min-height: 76px;
+  min-height: 72px;
   align-items: center;
-  justify-content: center;
-  gap: 14px;
+  justify-content: safe center;
+  gap: 8px;
+  padding: 8px 4px 16px;
+  overflow-x: auto;
 }
 
 .schools-pagination button {
   display: inline-grid;
-  width: 42px;
-  height: 42px;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
   place-items: center;
   border: 1px solid var(--blue);
   border-radius: 50%;
   background: #fff;
   color: var(--blue);
   font-size: 1.15rem;
-  font-weight: 900;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
 }
 
-.schools-pagination button:hover:not(:disabled) {
+.schools-pagination button:hover,
+.schools-pagination button[aria-current="page"] {
   background: var(--blue);
   color: #fff;
-}
-
-.schools-pagination button:disabled {
-  border-color: var(--line);
-  color: var(--muted);
-  cursor: not-allowed;
-  opacity: 0.45;
-}
-
-.schools-pagination span {
-  min-width: 118px;
-  color: var(--blue-deep);
-  font-weight: 850;
-  text-align: center;
 }
 
 .schools-back-link:focus-visible,

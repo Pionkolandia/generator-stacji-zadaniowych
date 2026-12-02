@@ -18,7 +18,7 @@
     <link rel="shortcut icon" href="/favicon.ico">
     <link rel="apple-touch-icon" href="/assets/favicon.png">
     <link rel="stylesheet" href="/styles.css?v=20261122-2">
-    <link rel="stylesheet" href="/schools.css?v=20261202-2">
+    <link rel="stylesheet" href="/schools.css?v=20261202-3">
   </head>
   <body class="schools-page">
     <main class="schools-page-main">
@@ -113,6 +113,8 @@
           <span id="schoolsPageInfo"></span>
         </div>
 
+        <nav class="schools-pagination hidden" id="schoolsPagination" aria-label="Strony wyników"></nav>
+
         <div class="schools-table-wrap" tabindex="0" aria-label="Tabela szkół w programie">
           <table class="schools-table">
             <thead>
@@ -132,11 +134,6 @@
         <p class="schools-empty hidden" id="schoolsEmpty">Nie znaleziono placówki pasującej do wybranych kryteriów.</p>
         <p class="schools-error hidden" id="schoolsError" role="alert">Nie udało się wczytać listy szkół. Odśwież stronę i spróbuj ponownie.</p>
 
-        <nav class="schools-pagination hidden" id="schoolsPagination" aria-label="Strony wyników">
-          <button id="schoolsPrevPage" type="button" aria-label="Poprzednia strona" title="Poprzednia strona">←</button>
-          <span id="schoolsPageNumber">Strona 1</span>
-          <button id="schoolsNextPage" type="button" aria-label="Następna strona" title="Następna strona">→</button>
-        </nav>
       </section>
     </main>
 
@@ -160,6 +157,6 @@
 
     <script src="/firebase-config.js"></script>
     <script src="/school-map.js?v=20261202-2" defer></script>
-    <script src="/schools.js?v=20261202-2" defer></script>
+    <script src="/schools.js?v=20261202-3" defer></script>
   </body>
 </html>
