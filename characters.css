@@ -1,7 +1,7 @@
 .smart-character {
   display: block;
-  width: 84px;
-  height: 100px;
+  width: 116px;
+  height: 138px;
   object-fit: contain;
   pointer-events: none;
   user-select: none;
@@ -17,7 +17,7 @@
   justify-content: flex-end;
   flex-shrink: 0;
   max-width: 100%;
-  padding-top: 96px;
+  padding-top: 134px;
 }
 
 .smart-action > .smart-character {
@@ -31,10 +31,10 @@
   transition: transform 180ms ease, box-shadow 180ms ease;
 }
 
-.smart-action--pencil { padding-top: 84px; }
-.smart-action--pencil > .smart-character { width: 70px; height: 86px; right: 20px; }
+.smart-action--pencil { padding-top: 126px; }
+.smart-action--pencil > .smart-character { width: 104px; height: 128px; right: 20px; }
 .smart-action--delivery { width: 100%; }
-.smart-action--delivery > .smart-character { width: 104px; right: 24px; }
+.smart-action--delivery > .smart-character { width: 144px; right: 24px; }
 .actions:has(> .smart-action) { align-items: flex-end; }
 
 .smart-heading {
@@ -44,7 +44,15 @@
   min-width: 0;
 }
 .smart-heading > div { min-width: 0; }
-.smart-heading > .smart-character { flex: 0 0 84px; }
+.smart-heading > .smart-character { flex: 0 0 116px; }
+
+@keyframes smart-slip {
+  0%, 100% { transform: translate(0, 0) rotate(0); }
+  25% { transform: translate(-12px, -8px) rotate(-8deg); }
+  48% { transform: translate(-30px, -14px) rotate(-20deg); }
+  65% { transform: translate(-20px, -18px) rotate(10deg); }
+  82% { transform: translate(-6px, -5px) rotate(-4deg); }
+}
 
 @keyframes smart-hop {
   0%, 100% { transform: translateY(0) rotate(0); }
@@ -55,10 +63,12 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .smart-action:focus-within > .smart-character { animation: smart-hop 700ms ease both; }
+  .smart-action--pencil:focus-within > .smart-character { animation: smart-slip 1300ms ease-in-out both; }
   .smart-action:focus-within > :is(.btn, .rentals-form-link) { transform: translateY(2px) rotate(-1deg); }
   @media (hover: hover) {
     .smart-action:hover > .smart-character,
     .smart-heading:hover > .smart-character { animation: smart-hop 700ms ease both; }
+    .smart-action--pencil:hover > .smart-character { animation: smart-slip 1300ms ease-in-out both; }
     .smart-action:hover > :is(.btn, .rentals-form-link) { transform: translateY(2px) rotate(-1deg); }
   }
 }
@@ -67,12 +77,12 @@
   .custom-set-entry > .smart-action,
   .actions > .smart-action { width: 100%; }
   .smart-heading { gap: 10px; }
-  .smart-heading > .smart-character { flex-basis: 54px; width: 54px; height: 72px; }
+  .smart-heading > .smart-character { flex-basis: 74px; width: 74px; height: 100px; }
   .account-top .smart-heading { flex-direction: column; align-items: flex-start; }
-  .account-top .smart-heading > .smart-character { order: -1; flex-basis: auto; height: 64px; }
-  .smart-action { padding-top: 80px; }
-  .smart-action > .smart-character { width: 68px; height: 84px; }
-  .smart-action--delivery > .smart-character { width: 90px; }
+  .account-top .smart-heading > .smart-character { order: -1; flex-basis: auto; height: 90px; }
+  .smart-action { padding-top: 112px; }
+  .smart-action > .smart-character { width: 94px; height: 116px; }
+  .smart-action--delivery > .smart-character { width: 124px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
