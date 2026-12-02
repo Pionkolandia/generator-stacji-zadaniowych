@@ -353,8 +353,8 @@ function updateCollectionSummary() {
 
 function renderPresets() {
   $("presetGrid").innerHTML = PRESETS.map((preset) => `
-    <button class="preset-card" type="button" data-preset="${preset.id}" aria-pressed="false">
-      <strong>${escapeHTML(preset.name)}</strong>
+    <button class="preset-card preset-card--illustrated" type="button" data-preset="${preset.id}" aria-pressed="false">
+      <img class="preset-card-image" src="${PRESET_BANNERS[preset.id].src}" width="1600" height="400" alt="Zestaw ${escapeHTML(preset.name)}">
       <span>${escapeHTML(preset.meta)}</span>
     </button>
   `).join("");

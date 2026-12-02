@@ -4092,6 +4092,37 @@ body {
   background: #2747c9;
 }
 
+.app-ui .preset-card--illustrated {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  min-width: 0;
+  padding: 0;
+}
+
+.preset-card--illustrated::before {
+  display: none;
+}
+
+.preset-card-image {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 1;
+  object-fit: contain;
+}
+
+.app-ui .preset-card--illustrated span {
+  margin: 0;
+  padding: 14px 16px;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.app-ui .preset-card--illustrated.active span {
+  color: #fff;
+}
+
 @media print {
   body {
     background: #fff;
