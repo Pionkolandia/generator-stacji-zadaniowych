@@ -45,6 +45,11 @@ const ui = {
   error: document.getElementById("rentalsError"),
   sync: document.getElementById("syncRentalsBtn"),
   syncStatus: document.getElementById("rentalsSyncStatus"),
+  login: document.getElementById("rentalsAdminLogin"),
+  freshness: document.getElementById("rentalsFreshness"),
+  seasonRing: document.getElementById("rentalsSeasonRing"),
+  navigator: document.getElementById("rentalsTermNavigator"),
+  selected: document.getElementById("rentalsSelectedTerm"),
   galleryItems: [...document.querySelectorAll("[data-gallery-slide]")],
   galleryModal: document.getElementById("setGalleryModal"),
   galleryTitle: document.getElementById("setGalleryTitle"),
@@ -60,6 +65,8 @@ let currentUser = null;
 let onlineRentals = null;
 let currentGallerySlide = 0;
 let galleryTrigger = null;
+let currentData = null;
+let selectedTerm = null;
 
 init().catch(showLoadError);
 
@@ -67,13 +74,15 @@ async function init() {
   ui.sync.addEventListener("click", syncRentalsFromGoogle);
   initializeGallery();
 
-  const response = await fetch("/rentals-data.json?v=20260822-1");
-  if (!response.ok) throw new Error(`Błąd pobierania danych: ${response.status}`);
-  applyRentalData(await response.json());
-
-  initializeOnlineRentals().catch((error) => {
-    console.warn("Nie udało się połączyć z aktualizowaną dostępnością wypożyczeń.", error);
-  });
+  try {
+    const response = await fetch("/rentals-data.json", { cache: "no-store" });
+    if (!response.ok) throw new Error(`Błąd pobierania danych: ${response.status}`);
+    applyRentalData(await response.json());
+  } catch (error) {
+    showLoadError(error);
+  }
+  initializeOnlineRentals().catch(showConnectionWarning);
+  window.setInterval(updateFreshness, 60000);
 }
 
 function initializeGallery() {
@@ -151,32 +160,82 @@ function showLoadError(error) {
 }
 
 function applyRentalData(data) {
-  const terms = Array.isArray(data?.terms) ? data.terms.filter(isValidTerm).slice(0, EXPECTED_TERMS) : [];
-  if (terms.length !== EXPECTED_TERMS) throw new Error("Dane nie zawierają 12 poprawnych turnusów.");
+  data = RentalModel.validateData(data);
+  // An old Firestore document must never overwrite a newer published snapshot.
+  if (currentData && RentalModel.timestamp(data.updatedAt) < RentalModel.timestamp(currentData.updatedAt)) return;
+  currentData = data;
+  const { terms } = data;
 
   const totalCapacity = EXPECTED_TERMS * SETS.length * CAPACITY_PER_SET;
   const totalReserved = terms.reduce((total, term) => {
     return total + SETS.reduce((sum, set) => sum + clampReservation(term[set.key]), 0);
   }, 0);
-  const totalFree = totalCapacity - totalReserved;
+  const today = RentalModel.today();
+  const totalFree = terms.filter(term => RentalModel.termDates(term.term).end >= today)
+    .reduce((sum, term) => sum + RentalModel.occupancy(term).free, 0);
   const usage = Math.round((totalReserved / totalCapacity) * 100);
 
   animateCounter(ui.free, totalFree);
   animateCounter(ui.reserved, totalReserved);
   ui.percentage.textContent = `${usage}%`;
   ui.meter.style.width = `${usage}%`;
+  ui.seasonRing.style.setProperty("--usage", `${usage}%`);
   ui.summary.textContent = `${totalReserved} miejsc jest już zajętych z puli ${totalCapacity}.`;
-  ui.updatedAt.textContent = `Stan na ${formatUpdatedAt(data.updatedAt)}`;
+  ui.updatedAt.textContent = `Ostatni odczyt arkusza: ${formatUpdatedAt(data.updatedAt)}`;
+  updateFreshness();
+  if (selectedTerm === null) {
+    const active = terms.findIndex(term => RentalModel.termDates(term.term).end >= today);
+    selectedTerm = active < 0 ? terms.length - 1 : active;
+  }
+  renderTermNavigator();
   ui.grid.replaceChildren(...terms.map(createTermCard));
   ui.grid.classList.remove("hidden");
   ui.error.classList.add("hidden");
 }
 
-function isValidTerm(term) {
-  return term
-    && typeof term.term === "string"
-    && /^\d{2}\.\d{2}\s*-\s*\d{2}\.\d{2}\.20\d{2}$/.test(term.term.trim())
-    && SETS.every((set) => Number.isFinite(Number(term[set.key])));
+function updateFreshness() {
+  if (!currentData) return;
+  const stale = Date.now() - RentalModel.timestamp(currentData.updatedAt) > 48 * 60 * 60 * 1000;
+  ui.freshness.classList.toggle("is-stale", stale);
+  ui.freshness.textContent = stale
+    ? "Dane mają ponad 48 godzin. Dostępność wymaga potwierdzenia u organizatora."
+    : `Stan rezerwacji z ${formatUpdatedAt(currentData.updatedAt)}. Zmiany w arkuszu publikuje administrator.`;
+}
+
+function showConnectionWarning(error) {
+  console.warn("Nie udało się połączyć z aktualizowaną dostępnością wypożyczeń.", error);
+  ui.syncStatus.textContent = "Brak połączenia z bazą. Wyświetlamy ostatni dostępny zapis.";
+}
+
+function renderTermNavigator() {
+  ui.navigator.replaceChildren(...currentData.terms.map((term, index) => {
+    const { percent } = RentalModel.occupancy(term);
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "rental-turn-button";
+    button.setAttribute("aria-label", `Turnus ${index + 1}, ${percent}% miejsc zajętych`);
+    button.setAttribute("aria-pressed", String(index === selectedTerm));
+    button.setAttribute("aria-controls", "rentalsSelectedTerm");
+    button.textContent = String(index + 1).padStart(2, "0");
+    const track = document.createElement("span");
+    track.className = "rental-turn-meter";
+    track.setAttribute("aria-hidden", "true");
+    const bar = document.createElement("span");
+    bar.style.width = `${percent}%`;
+    track.append(bar);
+    button.append(track);
+    button.addEventListener("click", () => {
+      selectedTerm = index;
+      [...ui.navigator.children].forEach((item, i) => item.setAttribute("aria-pressed", String(i === index)));
+      renderSelectedTerm();
+    });
+    return button;
+  }));
+  renderSelectedTerm();
+}
+
+function renderSelectedTerm() {
+  ui.selected.replaceChildren(createTermCard(currentData.terms[selectedTerm], selectedTerm));
 }
 
 function clampReservation(value) {
@@ -186,30 +245,54 @@ function clampReservation(value) {
 function createTermCard(term, index) {
   const card = document.createElement("article");
   card.className = "rental-term";
+  const dates = RentalModel.termDates(term.term);
+  const today = RentalModel.today();
+  const past = dates.end < today;
+  const ongoing = dates.start <= today && !past;
+  const { reserved, free, percent } = RentalModel.occupancy(term);
+  card.classList.toggle("is-full", free === 0);
 
   const head = document.createElement("header");
   head.className = "rental-term-head";
 
   const titleWrap = document.createElement("div");
   const turnLabel = document.createElement("span");
-  turnLabel.textContent = `Turnus ${index + 1}`;
+  turnLabel.textContent = `Turnus ${index + 1}${past ? " · zakończony" : ongoing ? " · trwa teraz" : ""}`;
   const title = document.createElement("h3");
   title.textContent = term.term;
   titleWrap.append(turnLabel, title);
 
-  const totalFree = SETS.reduce((sum, set) => sum + (CAPACITY_PER_SET - clampReservation(term[set.key])), 0);
   const total = document.createElement("div");
-  total.className = "rental-term-total";
+  total.className = "rental-occupancy-ring";
+  total.style.setProperty("--usage", `${percent}%`);
+  total.setAttribute("role", "img");
+  total.setAttribute("aria-label", `${percent}% miejsc zajętych`);
   const totalNumber = document.createElement("strong");
-  totalNumber.textContent = totalFree;
-  total.append(totalNumber, document.createTextNode(" wolnych"));
+  totalNumber.textContent = `${percent}%`;
+  total.append(totalNumber);
   head.append(titleWrap, total);
 
   const list = document.createElement("dl");
   list.className = "rental-set-list";
   SETS.forEach((set) => list.append(createSetRow(set.label, term[set.key])));
 
-  card.append(head, list);
+  const summary = document.createElement("div");
+  summary.className = "rental-term-summary";
+  const status = document.createElement("strong");
+  status.textContent = past ? "Turnus zakończony" : free === 0 ? "Komplet rezerwacji" : `Wolne miejsca: ${free}`;
+  const count = document.createElement("span");
+  count.textContent = `${reserved} z 21 miejsc zajętych`;
+  const track = document.createElement("span");
+  track.className = "rental-turn-meter";
+  track.setAttribute("aria-hidden", "true");
+  const bar = document.createElement("span");
+  bar.style.width = `${percent}%`;
+  track.append(bar);
+  summary.append(status, count, track);
+  const label = document.createElement("p");
+  label.className = "rental-set-label";
+  label.textContent = "Zajęte / wszystkie miejsca w zestawie";
+  card.append(head, summary, label, list);
   return card;
 }
 
@@ -227,18 +310,18 @@ function createSetRow(label, reservedValue) {
   const meter = document.createElement("span");
   meter.className = "rental-set-meter";
   meter.setAttribute("role", "progressbar");
-  meter.setAttribute("aria-label", `${label}: ${free} wolnych miejsc z ${CAPACITY_PER_SET}`);
+  meter.setAttribute("aria-label", `${label}: ${reserved} zajętych miejsc z ${CAPACITY_PER_SET}`);
   meter.setAttribute("aria-valuemin", "0");
   meter.setAttribute("aria-valuemax", String(CAPACITY_PER_SET));
-  meter.setAttribute("aria-valuenow", String(free));
+  meter.setAttribute("aria-valuenow", String(reserved));
   const bar = document.createElement("span");
-  bar.style.width = `${(free / CAPACITY_PER_SET) * 100}%`;
+  bar.style.width = `${(reserved / CAPACITY_PER_SET) * 100}%`;
   meter.append(bar);
   meterWrap.append(meter);
 
   const count = document.createElement("dd");
   count.className = "rental-set-count";
-  count.textContent = free === 0 ? "brak miejsc" : `${free} z ${CAPACITY_PER_SET}`;
+  count.textContent = `${reserved} / ${CAPACITY_PER_SET}`;
 
   row.append(name, meterWrap, count);
   return row;
@@ -252,11 +335,13 @@ function formatUpdatedAt(value) {
     month: "2-digit",
     year: "numeric",
     hour: "2-digit",
-    minute: "2-digit"
+    minute: "2-digit",
+    timeZone: "Europe/Warsaw"
   }).format(date);
 }
 
 function animateCounter(element, target) {
+  cancelAnimationFrame(element.counterAnimation);
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
     element.textContent = target;
     return;
@@ -269,10 +354,10 @@ function animateCounter(element, target) {
     const progress = Math.min(1, (now - startedAt) / duration);
     const eased = 1 - ((1 - progress) ** 3);
     element.textContent = Math.round(target * eased);
-    if (progress < 1) requestAnimationFrame(tick);
+    if (progress < 1) element.counterAnimation = requestAnimationFrame(tick);
   }
 
-  requestAnimationFrame(tick);
+  element.counterAnimation = requestAnimationFrame(tick);
 }
 
 async function initializeOnlineRentals() {
@@ -283,7 +368,7 @@ async function initializeOnlineRentals() {
   const { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup } = await import(
     `https://www.gstatic.com/firebasejs/${FIREBASE_VERSION}/firebase-auth.js`
   );
-  const { doc, getDoc, getFirestore, serverTimestamp, setDoc } = await import(
+  const { doc, onSnapshot, getFirestore, serverTimestamp, setDoc } = await import(
     `https://www.gstatic.com/firebasejs/${FIREBASE_VERSION}/firebase-firestore.js`
   );
 
@@ -297,15 +382,18 @@ async function initializeOnlineRentals() {
     currentUser = user;
     const canSync = isRentalEditor(user);
     ui.sync.classList.toggle("hidden", !canSync);
+    ui.login.classList.toggle("hidden", canSync);
     if (!canSync) ui.syncStatus.textContent = "";
   });
 
-  const snapshot = await getDoc(rentalsDocument);
-  if (snapshot.exists()) applyRentalData(snapshot.data());
+  onSnapshot(rentalsDocument, (snapshot) => {
+    if (!snapshot.exists() || snapshot.metadata.hasPendingWrites) return;
+    try { applyRentalData(snapshot.data()); } catch (error) { showConnectionWarning(error); }
+  }, showConnectionWarning);
 }
 
 async function syncRentalsFromGoogle() {
-  if (!onlineRentals || !currentUser) return;
+  if (!onlineRentals || !isRentalEditor(currentUser)) return;
 
   ui.sync.disabled = true;
   ui.syncStatus.textContent = "Przeliczam rezerwacje…";
@@ -330,8 +418,7 @@ async function syncRentalsFromGoogle() {
       capacityPerSet: CAPACITY_PER_SET,
       totalCapacity: EXPECTED_TERMS * SETS.length * CAPACITY_PER_SET,
       totalReserved,
-      updatedAt: onlineRentals.serverTimestamp(),
-      updatedBy: result.user.email
+      updatedAt: onlineRentals.serverTimestamp()
     };
 
     await onlineRentals.setDoc(onlineRentals.rentalsDocument, data, { merge: true });
@@ -352,35 +439,14 @@ async function fetchRentalCalendar(accessToken) {
   if (!sourceSheet?.properties?.title) throw new Error("Nie znaleziono kalendarza wypożyczeń.");
 
   const escapedTitle = sourceSheet.properties.title.replace(/'/g, "''");
-  const range = encodeURIComponent(`'${escapedTitle}'!A:D`);
+  const range = encodeURIComponent(`'${escapedTitle}'!A1:D200`);
   const valuesUrl = `https://sheets.googleapis.com/v4/spreadsheets/${RENTAL_SPREADSHEET_ID}/values/${range}`;
   const response = await googleApiRequest(valuesUrl, accessToken);
   return parseCalendarRows(response.values || []);
 }
 
 function parseCalendarRows(values) {
-  const terms = [];
-  let currentTerm = null;
-
-  values.slice(1).forEach((row) => {
-    const date = String(row[0] || "").trim();
-    if (/^\d{2}\.\d{2}\s*-\s*\d{2}\.\d{2}\.20\d{2}$/.test(date)) {
-      currentTerm = { term: date, junior: 0, expert: 0, master: 0 };
-      terms.push(currentTerm);
-    }
-    if (!currentTerm || terms.length > EXPECTED_TERMS) return;
-
-    SETS.forEach((set, index) => {
-      if (String(row[index + 1] || "").trim()) currentTerm[set.key] += 1;
-    });
-  });
-
-  const validTerms = terms.slice(0, EXPECTED_TERMS);
-  if (validTerms.length !== EXPECTED_TERMS) throw new Error("Kalendarz nie zawiera 12 turnusów.");
-  if (validTerms.some((term) => SETS.some((set) => term[set.key] > CAPACITY_PER_SET))) {
-    throw new Error("W jednym z turnusów liczba rezerwacji przekracza dostępne 7 zestawów.");
-  }
-  return validTerms;
+  return RentalModel.parseCalendarRows(values);
 }
 
 async function googleApiRequest(url, accessToken) {

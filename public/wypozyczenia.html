@@ -18,7 +18,7 @@
     <link rel="shortcut icon" href="/favicon.ico">
     <link rel="apple-touch-icon" href="/assets/favicon.png">
     <link rel="stylesheet" href="/styles.css?v=20261122-2">
-    <link rel="stylesheet" href="/rentals.css?v=20260828-2">
+    <link rel="stylesheet" href="/rentals.css?v=20261202-1">
   </head>
   <body class="rentals-page">
     <main class="rentals-page-main">
@@ -43,6 +43,7 @@
             <a class="rentals-form-link" href="https://forms.gle/4yJmiWC4kB9HnSFP6" target="_blank" rel="noopener noreferrer">Zgłoś wypożyczenie</a>
             <div class="rentals-sync-area">
               <button class="rentals-sync hidden" id="syncRentalsBtn" type="button">Pobierz aktualne dane</button>
+              <a class="rentals-admin-login" id="rentalsAdminLogin" href="/konto">Aktualizacja danych · konto administratora</a>
               <span class="rentals-sync-status" id="rentalsSyncStatus" aria-live="polite"></span>
             </div>
           </div>
@@ -53,28 +54,40 @@
         <div class="rentals-overview-head">
           <div>
             <p class="eyebrow">Dostępność 2026/2027</p>
-            <h2 id="rentalsOverviewTitle">Wolne miejsca w programie</h2>
+            <h2 id="rentalsOverviewTitle">Rok pełen logicznej zabawy</h2>
           </div>
         </div>
 
+        <div class="rentals-dashboard">
         <div class="rentals-hero-counter">
+          <div class="rentals-season-ring rental-occupancy-ring" id="rentalsSeasonRing">
+            <div><strong id="rentalsUsagePercent">—</strong><span>miejsc zajętych<br>w całej edycji</span></div>
+          </div>
           <div class="rentals-counter-copy">
-            <strong id="rentalsFreeCounter">0</strong>
+            <strong id="rentalsFreeCounter">—</strong>
             <span>wolnych miejsc</span>
-            <p id="rentalsCounterSummary">Wczytywanie aktualnej dostępności…</p>
+            <p>w bieżących i przyszłych turnusach</p>
           </div>
           <div class="rentals-capacity-meter" aria-label="Wykorzystanie wszystkich miejsc">
             <div class="rentals-capacity-head">
-              <span>Wykorzystanie puli</span>
-              <strong id="rentalsUsagePercent">0%</strong>
+              <span>Rezerwacje w całej edycji</span>
             </div>
             <span class="rentals-meter-track" aria-hidden="true"><span id="rentalsMeterBar"></span></span>
             <div class="rentals-capacity-scale">
-              <span><strong id="rentalsReservedCounter">0</strong> zajętych</span>
+              <span><strong id="rentalsReservedCounter">—</strong> zajętych</span>
               <span><strong>252</strong> wszystkich</span>
             </div>
+            <p id="rentalsCounterSummary">Wczytywanie dostępności…</p>
+            <p class="rentals-scope-note">Procent obejmuje wszystkie 12 turnusów, także zakończone.</p>
           </div>
         </div>
+        <div class="rentals-turn-selection">
+          <h3>Wybierz turnus</h3>
+          <div class="rentals-term-navigator" id="rentalsTermNavigator" aria-label="Wybierz turnus wypożyczenia"></div>
+          <div class="rentals-selected-term" id="rentalsSelectedTerm" aria-live="polite"></div>
+        </div>
+        </div>
+        <p class="rentals-freshness" id="rentalsFreshness" role="status">Wczytywanie daty aktualizacji…</p>
 
         <div class="rentals-kpis">
           <div class="rentals-kpi"><strong>12</strong><span>turnusów</span></div>
@@ -163,6 +176,7 @@
     </footer>
 
     <script src="/firebase-config.js"></script>
-    <script src="/rentals.js?v=20260828-1" defer></script>
+    <script src="/rental-model.js?v=20261202-1" defer></script>
+    <script src="/rentals.js?v=20261202-1" defer></script>
   </body>
 </html>
