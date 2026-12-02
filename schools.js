@@ -10,7 +10,6 @@ const SCHOOL_EDITOR_EMAILS = new Set([
 const SOURCE_SPREADSHEET_ID = "1ujq-NrkerzbKIN8UOtGKis4HeophSZ4o9AwPNfC8NXM";
 const SOURCE_SHEET_ID = 129267205;
 const FIREBASE_VERSION = "12.16.0";
-const CHART_COLORS = ["#2647df", "#128060", "#f26a21", "#18318f"];
 const collator = new Intl.Collator("pl", { sensitivity: "base" });
 
 const ui = {
@@ -30,7 +29,6 @@ const ui = {
   provincesCounter: document.getElementById("provincesTotalCounter"),
   largestProvinceCounter: document.getElementById("largestProvinceCounter"),
   largestProvinceLabel: document.getElementById("largestProvinceLabel"),
-  provinceChart: document.getElementById("provinceChart"),
   sync: document.getElementById("syncSchoolsBtn"),
   syncStatus: document.getElementById("schoolsSyncStatus")
 };
@@ -45,7 +43,7 @@ init().catch(showLoadError);
 
 async function init() {
   bindEvents();
-  initializeViews();
+  SchoolMap.load();
 
   const response = await fetch("/schools-data.json", { cache: "no-store" });
   if (!response.ok) throw new Error(`Błąd pobierania danych: ${response.status}`);
@@ -54,33 +52,6 @@ async function init() {
   initializeOnlineSchools().catch((error) => {
     console.warn("Nie udało się połączyć z aktualizowaną listą szkół.", error);
   });
-}
-
-function initializeViews() {
-  const tabs = [document.getElementById("schoolsListTab"), document.getElementById("schoolsMapTab")];
-  function showMap(map, updateUrl = true) {
-    tabs.forEach((tab, index) => {
-      const active = map === Boolean(index);
-      tab.setAttribute("aria-selected", active);
-      tab.tabIndex = active ? 0 : -1;
-    });
-    ui.provinceChart.hidden = map;
-    document.getElementById("schoolsMapPanel").hidden = !map;
-    if (map) SchoolMap.load();
-    if (updateUrl) history.replaceState(null, "", map ? "#mapa" : "#lista");
-  }
-  tabs.forEach((tab, index) => {
-    tab.addEventListener("click", () => showMap(Boolean(index)));
-    tab.addEventListener("keydown", event => {
-      if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
-      event.preventDefault();
-      const next = event.key === "Home" ? 0 : event.key === "End" ? 1 : 1 - index;
-      showMap(Boolean(next));
-      tabs[next].focus();
-    });
-  });
-  window.addEventListener("hashchange", () => showMap(location.hash === "#mapa", false));
-  showMap(location.hash === "#mapa", false);
 }
 
 function showLoadError(error) {
@@ -224,35 +195,6 @@ function renderOverview() {
   animateCounter(ui.largestProvinceCounter, largest.count);
   ui.largestProvinceLabel.textContent = `Najwięcej: ${largest.province}`;
 
-  const maximum = Math.max(1, largest.count);
-  ui.provinceChart.replaceChildren(...provinceStats.map((stat, index) => createChartRow(stat, maximum, index)));
-}
-
-function createChartRow(stat, maximum, index) {
-  const row = document.createElement("div");
-  row.className = "province-chart-row";
-
-  const label = document.createElement("span");
-  label.className = "province-chart-label";
-  label.textContent = stat.province;
-  label.title = stat.province;
-
-  const track = document.createElement("span");
-  track.className = "province-chart-track";
-  track.setAttribute("aria-hidden", "true");
-
-  const bar = document.createElement("span");
-  bar.className = "province-chart-bar";
-  bar.style.setProperty("--bar-width", `${(stat.count / maximum) * 100}%`);
-  bar.style.setProperty("--bar-color", CHART_COLORS[index % CHART_COLORS.length]);
-  track.append(bar);
-
-  const value = document.createElement("strong");
-  value.className = "province-chart-value";
-  value.textContent = stat.count;
-
-  row.append(label, track, value);
-  return row;
 }
 
 function animateCounter(element, target) {

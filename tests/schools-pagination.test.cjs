@@ -82,3 +82,16 @@ test("pagination appears above the table and release copies match", () => {
       fs.readFileSync(path.join(__dirname, "../public", file), "utf8"));
   }
 });
+
+test("map is always visible above school filters without view tabs", () => {
+  const html = fs.readFileSync(path.join(__dirname, "../szkoly.html"), "utf8");
+  const mapTag = html.match(/<section[^>]*id="schoolsMapPanel"[^>]*>/)?.[0];
+  assert.ok(mapTag);
+  assert.equal(/\bhidden\b/.test(mapTag), false);
+  assert.ok(html.indexOf('id="schoolsMapPanel"') < html.indexOf('id="schoolsFilters"'));
+  assert.equal(/role="tab(list|panel)?"/.test(html), false);
+  assert.equal(html.includes('id="provinceChart"'), false);
+  const source = fs.readFileSync(path.join(__dirname, "../schools.js"), "utf8");
+  assert.match(source, /async function init\(\)\s*\{\s*bindEvents\(\);\s*SchoolMap.load\(\);/);
+  assert.equal(source.includes("initializeViews"), false);
+});
