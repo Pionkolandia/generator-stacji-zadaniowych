@@ -211,4 +211,5 @@ function start() {
   });
   new ResizeObserver(layout).observe(board);
   preview();
+  form.removeAttribute("inert");
 }
