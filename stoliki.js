@@ -50,8 +50,10 @@ function roundTimer(render) {
   return {reset, toggle};
 }
 
-function groupSizes(count, limit) {
-  const tables = Math.ceil(count / limit);
+function groupSizes(count, limit, rounds = 1) {
+  // Two rounds with t tables have only t² distinct pairs of table numbers.
+  const tables = Math.max(Math.ceil(count / limit), rounds > 1 ? Math.ceil(Math.sqrt(count)) : 1);
+  if (count < 2 * tables) return [];
   const base = Math.floor(count / tables);
   return Array.from({length: tables}, (_, i) => base + Number(i < count % tables));
 }
@@ -65,12 +67,55 @@ function shuffled(values) {
   return ids;
 }
 
-function drawTables(names, limit, previous = []) {
-  // Deal each previous table across distinct new tables before reusing a table.
-  const ids = previous.length ? shuffled(previous).flatMap(shuffled) : shuffled(names.map((_, i) => i));
-  const groups = groupSizes(names.length, limit).map(() => []);
-  ids.forEach((id, i) => groups[i % groups.length].push(id));
-  return groups.map(shuffled);
+function balanceThirdRound(places, tables) {
+  // Each student is an edge between their first two tables. Its colour is
+  // their third table. Swapping two colours along an entire alternating
+  // path preserves the distinct colours at each endpoint (no repeat pairs).
+  const sizes = Array(tables).fill(0);
+  for (const place of places) sizes[place[2]]++;
+  while (Math.max(...sizes) - Math.min(...sizes) > 1) {
+    const large = sizes.indexOf(Math.max(...sizes));
+    const small = sizes.indexOf(Math.min(...sizes));
+    const edges = places.filter(p => p[2] === large || p[2] === small);
+    // More large edges guarantee a path starting and ending in large.
+    for (const start of edges) {
+      if (start[2] !== large || edges.some(p => p !== start && p[0] === start[0])) continue;
+      const path = [start];
+      let side = 1;
+      while (true) {
+        const last = path.at(-1);
+        const next = edges.find(p => p !== last && p[side] === last[side]);
+        if (!next) break;
+        path.push(next);
+        side = 1 - side;
+      }
+      if (path.length % 2 === 0) continue;
+      for (const p of path) p[2] = p[2] === large ? small : large;
+      sizes[large]--;
+      sizes[small]++;
+      break;
+    }
+  }
+}
+
+function drawRounds(count, limit, rounds) {
+  const sizes = groupSizes(count, limit, rounds);
+  const tables = sizes.length;
+  if (!tables) return [];
+  // Use different cells of a Latin square. Row, column and symbol are the
+  // three assignments; any two coordinates uniquely identify a student.
+  const places = Array.from({length: count}, (_, i) => {
+    const row = i % tables;
+    const column = (row + Math.floor(i / tables)) % tables;
+    return [row, column, (row + column) % tables];
+  });
+  if (rounds === 3) balanceThirdRound(places, tables);
+  const ids = shuffled(places.map((_, i) => i));
+  return Array.from({length: rounds}, (_, round) => {
+    const groups = sizes.map(() => []);
+    places.forEach((place, i) => groups[place[round]].push(ids[i]));
+    return shuffled(groups).map(shuffled);
+  });
 }
 
 function gridFor(count, width, height) {
@@ -103,7 +148,7 @@ const wideSeats = {
 };
 
 if (typeof module !== "undefined") {
-  module.exports = {parseNames, numberedClass, formatTime, roundTimer, groupSizes, drawTables, gridFor, seats, wideSeats};
+  module.exports = {parseNames, numberedClass, formatTime, roundTimer, groupSizes, drawRounds, gridFor, seats, wideSeats};
 } else {
   start();
 }
@@ -131,8 +176,9 @@ function start() {
   $("resetClock").onclick = () => timer.reset();
   const board = $("tables");
   const sample = "Ania Kuba Ola Franek Maja Leon Nina Jan Lena Bartek Olek Iga Zosia Adaś Hania Filip Pola Igor Klara Tymon Laura Adam Ewa Staś".split(" ");
-  let names = [], groups = [], round = 0;
+  let names = [], schedule = [], round = 0;
   const capacity = () => Number(form.elements.capacity.value);
+  const rounds = () => Number(form.elements.rounds.value);
   const plural = (n, few, many) => n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? few : many;
 
   function element(className, text) {
@@ -209,7 +255,10 @@ function start() {
       names.length === 1 ? "Dodaj jeszcze co najmniej jedną osobę." :
       !sizeInput.validity.valid ? "Podaj liczbę uczniów od 2 do 60." :
       roster.length && count !== roster.length ? "Liczba osób na liście: " + roster.length + ". Popraw liczbę uczniów lub listę." :
-      capacity() === 2 && names.length % 2 ? "Przy nieparzystej liczbie uczniów wybierz co najmniej 3 miejsca." : "";
+      capacity() === 2 && names.length % 2 ? "Przy nieparzystej liczbie uczniów wybierz co najmniej 3 miejsca." :
+      names.length && !groupSizes(names.length, capacity(), rounds()).length ?
+        "Bez powtórek ktoś musiałby siedzieć sam. Wybierz 1 rundę lub zmień liczbę uczestników." : "";
+    $("pairing").textContent = "";
     $("notice").textContent = error;
     if (error) {
       show([], "Plan stolików");
@@ -217,7 +266,13 @@ function start() {
       return false;
     }
     const list = names.length ? names.slice() : sample.slice();
-    const plan = groupSizes(list.length, capacity()).map(size => list.splice(0, size));
+    const sizes = groupSizes(list.length, capacity(), rounds());
+    if (rounds() > 1) {
+      const extra = sizes.length > Math.ceil(list.length / capacity());
+      $("pairing").textContent = "Każda para spotka się najwyżej raz." +
+        (extra ? " Potrzeba więcej stolików: " + sizes.length + "." : "");
+    }
+    const plan = sizes.map(size => list.splice(0, size));
     show(plan, names.length ? "Podgląd przed losowaniem" : "Przykładowy układ");
     if (new Set(names).size < names.length) {
       $("notice").textContent = "Niektóre imiona się powtarzają. Każdy wpis to osobne miejsce. Możesz dopisać inicjały nazwisk.";
@@ -225,16 +280,23 @@ function start() {
     return names.length > 0;
   }
 
-  function draw() {
-    groups = drawTables(names, capacity(), groups);
-    round++;
+  function showRound(index) {
+    round = index;
     document.body.classList.add("drawn");
     $("actions").hidden = false;
+    $("previous").hidden = round === 0;
+    $("next").textContent = schedule.length === 1 ? "Losuj ponownie" :
+      round + 1 === schedule.length ? "Nowa sesja" : "Następna runda";
     clock.hidden = false;
     timer.reset($("minutes").valueAsNumber * 60000);
-    show(groups.map(group => group.map(id => names[id])), "Runda " + round);
-    $("again").focus({preventScroll: true});
+    show(schedule[round].map(group => group.map(id => names[id])), "Runda " + (round + 1) + " z " + schedule.length);
+    toggle.focus({preventScroll: true});
     window.scrollTo(0, 0);
+  }
+
+  function draw() {
+    schedule = drawRounds(names.length, capacity(), rounds());
+    showRound(0);
   }
 
   form.addEventListener("submit", event => {
@@ -260,19 +322,35 @@ function start() {
   });
   $("sample").onclick = () => { manualSize = false; input.value = sample.join("\n"); preview(); };
   $("clear").onclick = () => { manualSize = false; input.value = ""; preview(); input.focus(); };
-  $("again").onclick = draw;
+  $("previous").onclick = () => showRound(round - 1);
+  $("next").onclick = () => {
+    if (schedule.length === 1) draw();
+    else if (round + 1 < schedule.length) showRound(round + 1);
+    else editSetup();
+  };
   $("print").onclick = () => window.print();
-  $("edit").onclick = async () => {
+  $("edit").onclick = editSetup;
+  async function editSetup() {
+    if (document.fullscreenElement) await document.exitFullscreen();
+    resetPlan();
+    (input.value ? input : sizeInput).focus();
+  }
+
+  function resetPlan() {
     timer.reset();
     clock.hidden = true;
-    if (document.fullscreenElement) await document.exitFullscreen();
-    groups = [];
+    schedule = [];
     round = 0;
     document.body.classList.remove("drawn");
     $("actions").hidden = true;
     preview();
-    (input.value ? input : sizeInput).focus();
-  };
+  }
+  // Avoid restoring a class roster from the browser's back/forward cache.
+  window.addEventListener("pagehide", () => {
+    form.reset();
+    manualSize = false;
+    resetPlan();
+  });
   const full = $("fullscreen");
   full.hidden = !document.fullscreenEnabled;
   full.onclick = async () => {

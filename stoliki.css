@@ -100,11 +100,14 @@ textarea {
 }
 textarea::placeholder { color: #64708a; }
 #count, #stats, small { color: var(--muted); font-size: 14px; }
-small { font-size: 13px; margin-top: 18px; }
+small { font-size: 14px; margin-left: auto; max-width: 392px; align-items: flex-start; }
+small strong { display: block; color: var(--ink); }
 small svg { color: #128060; }
 fieldset { padding: 0; margin: 14px 0 18px; border: 0; min-width: 0; }
 legend { padding: 0; }
 .choices { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 10px; }
+.choices.rounds { grid-template-columns: repeat(3, 1fr); }
+#pairing:not(:empty) { margin-bottom: 12px; color: #076753; font-size: 14px; font-weight: 600; }
 .choices input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .choices span {
   display: grid;
@@ -242,7 +245,20 @@ body.drawn main { padding: 0; width: 100%; }
 .triple.first .name, .triple.first .chair { left: 17%; }
 .triple.last .name, .triple.last .chair { left: 83%; }
 .wide:has(.triple) .desk { width: 82%; }
-@media screen and (max-width: 1100px) {
+@media screen and (min-width: 941px) and (max-height: 840px) {
+  main { padding: 12px 0; }
+  header { margin-bottom: 12px; }
+  header img { height: 82px; }
+  h1 { font-size: 38px; margin-top: 6px; }
+  form { padding: 16px; }
+  fieldset, .settings { margin: 8px 0; }
+  .settings { margin-top: 0; }
+  .choices { margin-top: 6px; }
+  textarea { height: 124px; min-height: 110px; }
+}
+@media screen and (max-width: 1150px) {
+  header { gap: 12px; }
+  header small { max-width: 320px; }
   #actions button span { display: none; }
   #actions { gap: 6px; }
   #actions button { padding: 0 10px; }
@@ -250,15 +266,18 @@ body.drawn main { padding: 0; width: 100%; }
   .readout { min-width: 116px; }
 }
 @media screen and (max-width: 940px) {
+  header { flex-wrap: wrap; }
+  header > div { flex: 1; }
+  header small { flex: 0 0 100%; max-width: none; }
   .workspace { grid-template-columns: 1fr; }
   form { padding: 16px; }
   body:not(.drawn) #plan { height: 480px; }
   .toolbar { padding: 12px; }
 }
-@media screen and (max-width: 840px) {
+@media screen and (max-width: 880px) {
   .toolbar { flex-wrap: wrap; gap: 8px; }
   #actions { width: 100%; }
-  #again { flex: 1; font-size: 14px; }
+  #next { flex: 1; font-size: 14px; }
 }
 @media screen and (max-width: 640px) {
   h1 { font-size: 30px; }
@@ -270,6 +289,8 @@ body.drawn main { padding: 0; width: 100%; }
   body:not(.drawn) #plan { height: 400px; }
 }
 @media screen and (max-width: 480px) {
+  #actions button:not(#next) { padding: 0; width: 40px; }
+  #actions #next { padding: 0 4px; }
   #clock { gap: 4px; }
   #toggleClock { width: 44px; padding: 0; }
   #toggleClock span { position: absolute; clip-path: inset(50%); }

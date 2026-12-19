@@ -6,8 +6,8 @@
     <meta name="description" content="Rozlosuj uczniów do stolików na lekcję lub turniej. Wyświetl plan miejsc na tablicy lub wydrukuj na jednej stronie A4.">
     <title>Losowanie stolików | Stacje zadaniowe</title>
     <link rel="icon" href="/assets/favicon.png">
-    <link rel="stylesheet" href="/stoliki.css?v=2">
-    <script defer src="/stoliki.js?v=2"></script>
+    <link rel="stylesheet" href="/stoliki.css?v=3">
+    <script defer src="/stoliki.js?v=3"></script>
   </head>
   <body>
     <main>
@@ -17,6 +17,7 @@
           <h1>Losowanie stolików</h1>
         </div>
         <img src="/assets/characters/hello.png" alt="" width="96" height="100">
+        <small><svg aria-hidden="true"><use href="/assets/stoliki-icons.svg#ShieldCheck"></use></svg><span><strong>Sesja nie jest zapisywana.</strong> Po odświeżeniu lub zamknięciu strony lista uczniów i plan miejsc ze wszystkich rund znikną.</span></small>
       </header>
       <div class="workspace">
         <noscript>Włącz JavaScript, aby rozlosować stoliki.</noscript>
@@ -48,9 +49,17 @@
               <label><input type="radio" name="capacity" value="6"><span>6</span></label>
             </div>
           </fieldset>
+          <fieldset>
+            <legend>Liczba rund</legend>
+            <div class="choices rounds">
+              <label><input type="radio" name="rounds" value="1" checked><span>1</span></label>
+              <label><input type="radio" name="rounds" value="2"><span>2</span></label>
+              <label><input type="radio" name="rounds" value="3"><span>3</span></label>
+            </div>
+          </fieldset>
+          <p id="pairing" role="status"></p>
           <p id="notice" role="status"></p>
           <button class="primary" type="submit"><svg aria-hidden="true"><use href="/assets/stoliki-icons.svg#Shuffle"></use></svg> Losuj stoliki</button>
-          <small><svg aria-hidden="true"><use href="/assets/stoliki-icons.svg#ShieldCheck"></use></svg> Lista zostaje tylko w tej karcie przeglądarki.</small>
         </form>
         <section id="plan" aria-labelledby="planTitle">
           <div class="toolbar">
@@ -70,7 +79,8 @@
               <button id="edit" title="Edytuj listę" aria-label="Edytuj listę"><svg aria-hidden="true"><use href="/assets/stoliki-icons.svg#Pencil"></use></svg><span>Edytuj listę</span></button>
               <button id="print" title="Drukuj plan A4" aria-label="Drukuj plan A4"><svg aria-hidden="true"><use href="/assets/stoliki-icons.svg#Printer"></use></svg><span>Drukuj</span></button>
               <button id="fullscreen" title="Pełny ekran" aria-label="Pełny ekran"><svg aria-hidden="true"><use href="/assets/stoliki-icons.svg#Maximize"></use></svg></button>
-              <button id="again" class="primary"><svg aria-hidden="true"><use href="/assets/stoliki-icons.svg#Shuffle"></use></svg> Losuj ponownie</button>
+              <button id="previous" title="Poprzednia runda" aria-label="Poprzednia runda" hidden><svg aria-hidden="true"><use href="/assets/stoliki-icons.svg#ArrowLeft"></use></svg></button>
+              <button id="next" class="primary">Następna runda</button>
             </div>
           </div>
           <div id="tables"></div>

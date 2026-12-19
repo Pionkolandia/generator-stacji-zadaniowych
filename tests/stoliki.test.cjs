@@ -2,7 +2,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const {parseNames, numberedClass, formatTime, roundTimer, groupSizes, drawTables, gridFor, seats, wideSeats} = require("../stoliki.js");
+const {parseNames, numberedClass, formatTime, roundTimer, groupSizes, drawRounds, gridFor, seats, wideSeats} = require("../stoliki.js");
 
 test("numbered classes include exactly the requested student numbers", () => {
   assert.deepEqual(numberedClass(3), ["Nr 1", "Nr 2", "Nr 3"]);
@@ -46,26 +46,32 @@ test("pasted list keeps full names, accents and duplicate entries", () => {
     ["Jan Żak", "Anna Nowak", "Jan Żak", "Ola", "Igor"]);
 });
 
-test("every student gets one chair; tables are balanced across rounds", () => {
+test("one chair per student, balanced tables and no repeated pairs across all rounds", () => {
   for (let count = 2; count <= 60; count++) {
     for (let limit = 2; limit <= 6; limit++) {
-      if (limit === 2 && count % 2) continue;
-      const names = Array(count).fill("Ola");
-      const first = drawTables(names, limit);
-      const next = drawTables(names, limit, first);
-      const sizes = groupSizes(count, limit);
-      assert.ok(Math.max(...sizes) <= limit && Math.min(...sizes) >= 2);
-      assert.ok(Math.max(...sizes) - Math.min(...sizes) <= 1);
-      for (const round of [first, next]) {
-        assert.deepEqual(round.map(group => group.length), sizes);
-        assert.deepEqual(round.flat().sort((a,b) => a-b), names.map((_,i) => i));
-        for (const size of sizes) {
-          for (const layout of [seats, wideSeats]) assert.equal(new Set(layout[size]).size, size);
+      for (const rounds of [1, 2, 3]) {
+        const plan = drawRounds(count, limit, rounds);
+        if ((limit === 2 && count % 2) || (rounds > 1 && [2, 3, 5].includes(count))) {
+          assert.deepEqual(plan, []);
+          continue;
         }
-      }
-      for (const group of first) {
-        const destinations = group.map(id => next.findIndex(table => table.includes(id)));
-        assert.equal(new Set(destinations).size, Math.min(group.length, next.length));
+        assert.equal(plan.length, rounds);
+        const pairs = new Set();
+        for (const round of plan) {
+          const sizes = round.map(group => group.length);
+          assert.ok(Math.max(...sizes) <= limit && Math.min(...sizes) >= 2);
+          assert.ok(Math.max(...sizes) - Math.min(...sizes) <= 1);
+          assert.deepEqual(round.flat().sort((a,b) => a-b), Array.from({length: count}, (_, i) => i));
+          for (const group of round) {
+            for (const layout of [seats, wideSeats]) assert.equal(new Set(layout[group.length]).size, group.length);
+            for (const a of group) for (const b of group) {
+              if (a >= b) continue;
+              const pair = a + ":" + b;
+              assert.ok(!pairs.has(pair), "Repeated pair " + pair + " in class of " + count);
+              pairs.add(pair);
+            }
+          }
+        }
       }
     }
   }
@@ -74,6 +80,8 @@ test("every student gets one chair; tables are balanced across rounds", () => {
 test("class tournament fits six tables in a 3 by 2 plan on A4", () => {
   assert.deepEqual(groupSizes(24, 4), [4,4,4,4,4,4]);
   assert.deepEqual(groupSizes(25, 4), [4,4,4,4,3,3,3]);
+  assert.deepEqual(groupSizes(24, 4, 3), [4,4,4,4,4,4]);
+  assert.deepEqual(groupSizes(12, 4, 3), [3,3,3,3]);
   assert.deepEqual(gridFor(6, 283, 181), {columns: 3, rows: 2});
 });
 
