@@ -309,7 +309,9 @@ body.drawn main { padding: 0; width: 100%; }
 .choices.modes { grid-template-columns: 1fr 1.3fr; margin: 0 0 14px; }
 .modes label { font-size: 15px; }
 .modes span { height: 40px; }
-#leagueRounds {
+.league .settings { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.league .settings input { height: 46px; }
+.settings select {
   display: block;
   width: 100%;
   margin-top: 6px;
@@ -324,8 +326,13 @@ body.drawn main { padding: 0; width: 100%; }
 @media screen and (min-width: 941px) {
   .league:not(.drawn) .workspace { grid-template-columns: minmax(386px, 32%) minmax(0, 1fr); }
 }
-#teamOrder { color: var(--muted); font-size: 14px; }
-#teams { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; margin: 12px 0; }
+.choices.sources { grid-template-columns: 1fr 1fr; margin: 12px 0; }
+.sources label { font-size: 15px; }
+.sources span { height: 40px; }
+#teamOrder, #leagueCount, .score-rule { color: var(--muted); font-size: 14px; }
+#wholeClass { margin: 12px 0 16px; }
+#leagueNames { height: 215px; }
+#teams { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; margin: 12px 0; max-height: 360px; overflow: auto; padding: 6px; }
 #teams textarea {
   height: 96px;
   min-height: 96px;
@@ -344,6 +351,15 @@ body.drawn main { padding: 0; width: 100%; }
 [data-team="3"] { --team: #3c4df5; --on-team: white; }
 [data-team="4"] { --team: #d9233e; --on-team: white; }
 [data-team="5"] { --team: #533f3e; --on-team: white; }
+[data-team="6"] { --team: #00745c; --on-team: white; }
+[data-team="7"] { --team: #f7dca8; --on-team: #552804; }
+[data-team="8"] { --team: #67752a; --on-team: white; }
+[data-team="9"] { --team: #8132ba; --on-team: white; }
+[data-team="10"] { --team: #ed70ad; --on-team: #381326; }
+[data-team="11"] { --team: #4cdac4; --on-team: #132044; }
+[data-team="12"] { --team: #ffe239; --on-team: #47200f; }
+[data-team="13"] { --team: #921335; --on-team: white; }
+[data-team="14"] { --team: #80cefc; --on-team: #132044; }
 .team-title { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 700; }
 .team-title::before { content: ""; width: 13px; height: 13px; border-radius: 50%; background: var(--team); flex: none; }
 .team-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px; padding: 10px; }
@@ -371,6 +387,61 @@ dialog { padding: 0; border: 0; width: min(390px, 94%); color: var(--ink); borde
 dialog::backdrop { background: #0c19395c; }
 dialog form { display: grid; gap: 12px; }
 dialog p { color: var(--muted); }
+#scores { color: var(--primary); background: #edf2ff; border-color: #bccafa; }
+#scoreDialog { width: min(94%, 920px); max-height: 94dvh; padding: 20px 24px; }
+#scoreTabs, .score-actions { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+#scoreTabs button { flex: 1; white-space: nowrap; }
+#scoreTabs [aria-pressed="true"] { background: var(--primary); color: white; }
+#scoreNote { margin: 16px 0; }
+.score-actions { justify-content: flex-end; }
+.score-row {
+  display: grid;
+  grid-template-columns: 138px repeat(4, minmax(0, 1fr)) 50px;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+.score-row label { display: grid; align-self: stretch; align-content: space-between; gap: 4px; font-size: 14px; overflow-wrap: anywhere; }
+.score-row input {
+  width: 100%; min-width: 0; height: 38px; border: 1px solid #bbc9e0;
+  background: #fafbff; padding: 0 8px; border-radius: 6px; font-size: 17px;
+}
+.score-row input:invalid { border-color: #b63125; background: #ffede9; }
+.score-sum { color: var(--primary); font-size: 21px; font-weight: 800; text-align: center; }
+.score-sum::before { content: "Suma"; display: block; font-size: 12px; color: var(--muted); }
+#standings table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+#standings :is(td, th) { padding: 10px 4px; border-bottom: 1px solid var(--line); text-align: center; }
+#standings :is(td, th):nth-child(2) { text-align: left; }
+#standings th { color: var(--muted); font-size: 14px; }
+#standings td:last-child { color: var(--primary); font-weight: 800; }
+#standings .leader { background: #e4f9ef; color: #076753; font-weight: 750; }
+.score-rule { margin-top: 12px; }
+@media screen and (max-width: 1250px) {
+  .league #actions button span { display: none; }
+}
+@media screen and (max-width: 700px) {
+  #scoreDialog { padding: 14px; width: 98%; max-width: 98%; }
+  #scoreTabs { gap: 4px; }
+  #scoreTabs button { padding: 0 6px; font-size: 14px; }
+  .score-row { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+  .score-row .team-title { grid-column: span 3; font-size: 15px; }
+  .score-sum { grid-area: 1 / 4; }
+  .score-sum::before { display: none; }
+  .score-row label { font-size: 12px; }
+  #standings :is(td, th) { padding: 9px 2px; font-size: 13px; }
+  .score-actions button { padding: 0 8px; font-size: 14px; }
+}
+@media screen and (max-width: 480px) {
+  .league .settings label, .sources label { font-size: 13px; }
+  .league .settings { gap: 5px; }
+  .league .settings select { padding: 0 2px; }
+  .league .minutes input { padding: 0 28px 0 4px; font-size: 16px; }
+  .league .minutes span { right: 4px; }
+  .league #actions #scores { width: auto; padding: 0 6px; font-size: 14px; }
+  .league #actions button:not(#next, #scores) { width: 34px; }
+  .league #actions { gap: 4px; flex-wrap: wrap; }
+}
 #printPages { position: fixed; left: -400mm; top: 0; visibility: hidden; pointer-events: none; }
 .sheet { width: 282mm; height: 194mm; display: flex; flex-direction: column; }
 .sheet .toolbar { padding: 0 0 3mm; }
@@ -381,6 +452,7 @@ dialog p { color: var(--muted); }
 @page { size: A4 landscape; margin: 7mm; }
 @media print {
   * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  :root { background: white; }
   body, main, .workspace { display: block; background: white; margin: 0; padding: 0; width: 100%; }
   #intro, #setup, #actions, #clock { display: none; }
   #plan, .drawn #plan, #plan:fullscreen { height: 194mm; box-shadow: none; border: none; }
@@ -394,4 +466,11 @@ dialog p { color: var(--muted); }
   #printPages { position: static; visibility: visible; }
   .sheet { break-inside: avoid; break-after: page; }
   .sheet:last-child { break-after: auto; }
+  #plan:has(#scoreDialog[open] #standings:not([hidden])) #printPages { display: none; }
+  .drawn #plan > #scoreDialog[open]:has(#standings:not([hidden])) {
+    display: block; position: static; width: 100%; max-width: none; max-height: none; padding: 0; margin: 0;
+  }
+  #scoreDialog::backdrop { background: transparent; }
+  #scoreDialog :is(button, #scoreTabs, .score-actions) { display: none; }
+  #standings :is(td, th) { padding-block: 6px; }
 }

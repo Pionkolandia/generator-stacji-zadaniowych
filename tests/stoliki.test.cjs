@@ -2,7 +2,40 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const {parseNames, numberedClass, formatTime, roundTimer, groupSizes, drawRounds, leagueRounds, teamMembers, gridFor, seats, wideSeats} = require("../stoliki.js");
+const {parseNames, numberedClass, formatTime, roundTimer, groupSizes, drawRounds, leagueRounds, teamMembers, leagueStandings, gridFor, seats, wideSeats} = require("../stoliki.js");
+
+test("every supported league size seats four different teams at each table", () => {
+  for (let size = 4; size <= 15; size++) {
+    const plan = leagueRounds(4, size);
+    assert.deepEqual(leagueRounds(2, size), plan.slice(0, 2));
+    for (const [round, tables] of plan.entries()) {
+      assert.equal(tables.length, size);
+      assert.deepEqual(tables.flat().sort((a,b) => a-b), Array.from({length: size * 4}, (_, i) => i));
+      for (const [index, group] of tables.entries()) {
+        assert.equal(new Set(group.map(id => Math.floor(id / 4))).size, 4);
+        assert.deepEqual(group.map(id => id % 4), [0,1,2,3]);
+        if (round && size > 4) group.forEach((id, letter) => {
+          assert.equal(id, plan[round - 1][(index + size - letter) % size][letter]);
+        });
+      }
+    }
+  }
+});
+
+test("only complete rounds count; zero is a score, fewest cards wins and ties share rank", () => {
+  const first = [0,0,0,0, 1,1,0,0, 2,0,0,0, 1,1,1,1];
+  const second = [2,0,0,0, 0,0,0,0, 0,0,0,0, 1,1,1,1];
+  const result = () => leagueStandings([first, second]);
+  assert.deepEqual(result().rows.map(r => [r.total, r.rank]), [[2,1],[2,1],[2,1],[8,4]]);
+  for (const invalid of [null, NaN, -1, 0.1, 71]) {
+    first[0] = invalid;
+    assert.deepEqual(result().complete, [false,true]);
+    assert.deepEqual(result().rows.map(r => r.total), [0,0,2,4]);
+  }
+  first[0] = 70;
+  assert.deepEqual(result().rows.map(r => r.team), [1,2,3,0]);
+  assert.equal(result().rows.at(-1).total, 72);
+});
 
 test("Liga taquerii preserves roster order and follows the tournament diagram", () => {
   assert.deepEqual(teamMembers("A. Łucja\nB: Marek\nC) Jan Nowak\nD. Anna"), ["Łucja", "Marek", "Jan Nowak", "Anna"]);

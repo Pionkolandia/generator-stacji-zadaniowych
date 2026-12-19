@@ -118,23 +118,48 @@ function drawRounds(count, limit, rounds) {
   });
 }
 
-const teams = ["Pomidory", "Kukurydze", "Awokado", "Tortille", "Papryczki", "Fasolki"];
+const teams = ["Pomidory", "Kukurydze", "Awokado", "Tortille", "Papryczki", "Fasolki",
+  "Limonki", "Nachosy", "Oliwki", "Cebulki", "Salsy", "Kolendry", "Mango", "Chili", "Tacos"];
 const leagueSeats = ["north pair first", "north pair last", "south pair first", "south pair last"];
 
-function leagueRounds(count) {
-  // Team-major player IDs: 0..3 = team 1 A..D. In later rounds the
-  // movement equals the zero-based letter index, wrapping after table 6.
-  const initial = [0, 1, 3, 4];
+function leagueRounds(count, size = 6) {
+  // Distinct offsets keep teammates apart after each move of 0, 1, 2, 3.
+  // Four tables require a different rotation, even with a different start.
+  const starts = {6: [0,1,3,4], 8: [0,1,3,4], 9: [0,1,2,5], 12: [0,1,2,4]};
+  const four = [[0,1,2,3], [0,2,3,1], [0,3,1,2], [0,1,3,2]];
+  const initial = starts[size] || [0,1,2,3];
   return Array.from({length: count}, (_, round) => {
-    const tables = teams.map(() => []);
-    teams.forEach((_, team) => {
-      initial.forEach((offset, letter) => {
-        const table = (team + offset + round * letter) % teams.length;
+    const tables = Array.from({length: size}, () => []);
+    const offsets = size === 4 ? four[round] : initial.map((offset, i) => offset + round * i);
+    tables.forEach((_, team) => {
+      offsets.forEach((offset, letter) => {
+        const table = (team + offset) % size;
         tables[table][letter] = team * 4 + letter;
       });
     });
     return tables;
   });
+}
+
+function teamScore(cards, team) {
+  const values = cards.slice(team * 4, team * 4 + 4);
+  if (values.length !== 4 || !values.every(n => Number.isInteger(n) && n >= 0 && n <= 70)) return null;
+  return values.reduce((sum, n) => sum + n, 0);
+}
+
+function leagueStandings(scores) {
+  const rows = Array.from({length: scores[0].length / 4}, (_, team) => ({
+    team, rounds: scores.map(cards => teamScore(cards, team))
+  }));
+  const complete = scores.map((_, i) => rows.every(row => row.rounds[i] !== null));
+  for (const row of rows) {
+    row.total = row.rounds.reduce((sum, n, i) => complete[i] ? sum + n : sum, 0);
+  }
+  rows.sort((a, b) => a.total - b.total);
+  rows.forEach((row, i) => {
+    row.rank = i && row.total === rows[i-1].total ? rows[i-1].rank : i + 1;
+  });
+  return {rows, complete};
 }
 
 function teamMembers(value) {
@@ -171,7 +196,7 @@ const wideSeats = {
 };
 
 if (typeof module !== "undefined") {
-  module.exports = {parseNames, numberedClass, formatTime, roundTimer, groupSizes, drawRounds, leagueRounds, teamMembers, gridFor, seats, wideSeats};
+  module.exports = {parseNames, numberedClass, formatTime, roundTimer, groupSizes, drawRounds, leagueRounds, teamMembers, teamScore, leagueStandings, gridFor, seats, wideSeats};
 } else {
   start();
 }
@@ -203,6 +228,12 @@ function start() {
   const capacity = () => Number(form.elements.capacity.value);
   const rounds = () => Number(form.elements.rounds.value);
   const isLeague = () => form.elements.mode.value === "league";
+  const wholeClass = () => form.elements.source.value === "class";
+  const leagueSize = () => Number($("leagueSize").value);
+  const teamCount = () => leagueSize() / 4;
+  for (let n = 16; n <= teams.length * 4; n += 4) {
+    $("leagueSize").add(new Option(n, n, n === 24, n === 24));
+  }
   const plural = (n, few, many) => n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? few : many;
 
   function element(className, text) {
@@ -291,7 +322,8 @@ function start() {
     $("planTitle").textContent = title;
     $("stats").textContent = total + " " + (total === 1 ? "uczeń" : "uczniów") + " · " +
       count + " " + (count === 1 ? "stolik" : plural(count, "stoliki", "stolików"));
-    if (isLeague()) $("stats").textContent = schedule.length ? "Liga taquerii · 6 drużyn" :
+    if (isLeague()) $("stats").textContent = schedule.length ? "Liga taquerii · " + teamCount() + " " + plural(teamCount(), "drużyny", "drużyn") :
+      teamCount() === 4 ? "Przesiadki dla 4 drużyn · A zostaje, B, C i D według planu." :
       "Po rundzie: A zostaje, B o 1 stolik dalej, C o 2, D o 3.";
     board.replaceChildren(...plan.map(table));
     const print = gridFor(count, 283, 181);
@@ -301,27 +333,50 @@ function start() {
   }
 
   function previewLeague() {
-    const rosters = teamInputs.map(field => teamMembers(field.value));
+    const auto = wholeClass();
+    const count = teamCount();
+    const roster = parseNames($("leagueNames").value);
+    const fields = teamInputs.slice(0, count);
+    $("teamCount").textContent = count + " " + plural(count, "drużyny", "drużyn") + " po 4 osoby";
+    $("wholeClass").hidden = !auto;
+    $("manualTeams").hidden = auto;
+    $("submitText").textContent = auto ? "Losuj i rozstaw drużyny" : "Rozstaw drużyny";
+    teamInputs.forEach((field, i) => {
+      field.parentElement.hidden = i >= count;
+      $("teamLegend").children[i].hidden = i >= count;
+    });
+    $("pairing").textContent = "";
+    $("notice").textContent = "";
+    const plan = leagueRounds(1, count)[0];
+    if (auto) {
+      $("teamExample").textContent = roster.length ? "Wyczyść" : "Wstaw przykład";
+      $("leagueCount").textContent = roster.length ? "Na liście: " + roster.length + " / " + leagueSize() : "Bez listy: numery 1–" + leagueSize();
+      const error = roster.length && roster.length !== leagueSize() ? "Dopasuj liczbę uczniów do listy lub popraw listę." :
+        roster.some(name => name.length > 80) ? "Skróć każdy wpis do 80 znaków." : "";
+      names = !error && roster.length ? roster : numberedClass(leagueSize());
+      show(plan, "Podgląd przed losowaniem");
+      $("notice").textContent = error || (new Set(names).size < names.length ? "Imiona się powtarzają. Możesz dopisać inicjały nazwisk." : "");
+      return !error;
+    }
+    const rosters = fields.map(field => teamMembers(field.value));
     const empty = rosters.every(list => !list.length);
     const invalid = rosters.findIndex(list => list.length !== 4 || list.some(name => name.length > 80));
     $("teamExample").textContent = empty ? "Wstaw przykład" : "Wyczyść";
-    $("pairing").textContent = "";
-    $("notice").textContent = "";
-    teamInputs.forEach((field, i) => {
+    fields.forEach((field, i) => {
       field.setAttribute("aria-invalid", String(i === invalid));
       field.parentElement.querySelector(".team-title").textContent =
         (i + 1) + ". " + teams[i] + " · " + rosters[i].length + "/4";
     });
     names = rosters.flatMap((list, i) => Array.from({length: 4}, (_, j) =>
       list[j]?.slice(0, 80) || teams[i] + " " + "ABCD"[j]));
-    show(leagueRounds(1)[0], "Liga taquerii · Runda 1");
+    show(plan, "Liga taquerii · Runda 1");
     if (invalid !== -1) {
       const list = rosters[invalid];
       $("notice").textContent = empty ? "" : teams[invalid] + ": " +
         (list.length !== 4 ? "wpisz dokładnie 4 osoby." : "skróć wpis do 80 znaków.");
       return false;
     }
-    if (new Set(names).size < 24) $("notice").textContent = "Niektóre imiona się powtarzają. Sprawdź składy drużyn.";
+    if (new Set(names).size < names.length) $("notice").textContent = "Niektóre imiona się powtarzają. Sprawdź składy drużyn.";
     return true;
   }
 
@@ -332,6 +387,7 @@ function start() {
     sizeInput.disabled = league;
     $("leagueSetup").hidden = !league;
     $("leagueLength").hidden = !league;
+    $("leagueSizeField").hidden = !league;
     $("teamLegend").hidden = !league;
     document.body.classList.toggle("league", league);
     $("submitText").textContent = league ? "Rozstaw drużyny" : "Losuj stoliki";
@@ -386,8 +442,9 @@ function start() {
     document.body.classList.add("drawn");
     $("actions").hidden = false;
     $("previous").hidden = round === 0;
+    $("scores").hidden = !isLeague();
     $("next").textContent = schedule.length === 1 ? "Losuj ponownie" :
-      round + 1 === schedule.length ? "Nowa sesja" : "Następna runda";
+      round + 1 < schedule.length ? "Następna runda" : isLeague() ? "Klasyfikacja" : "Nowa sesja";
     clock.hidden = false;
     timer.reset($("minutes").valueAsNumber * 60000);
     show(planFor(index), roundTitle(index));
@@ -396,7 +453,9 @@ function start() {
   }
 
   function draw() {
-    schedule = isLeague() ? leagueRounds(Number($("leagueRounds").value)) : drawRounds(names.length, capacity(), rounds());
+    if (isLeague() && wholeClass()) names = shuffled(names);
+    schedule = isLeague() ? leagueRounds(Number($("leagueRounds").value), teamCount()) : drawRounds(names.length, capacity(), rounds());
+    scores = isLeague() ? schedule.map(() => Array(names.length).fill(null)) : [];
     showRound(0);
     preparePrintPages();
   }
@@ -408,7 +467,7 @@ function start() {
     if (!valid) {
       if (isLeague()) {
         if (!$("notice").textContent) $("notice").textContent = "Wklej po 4 osoby do każdej drużyny.";
-        form.querySelector('#teams [aria-invalid="true"]').focus();
+        (wholeClass() ? $("leagueNames") : form.querySelector('#teams [aria-invalid="true"]')).focus();
         return;
       }
       (names.length && !manualSize ? input : sizeInput).focus();
@@ -429,8 +488,15 @@ function start() {
   });
   $("sample").onclick = () => { manualSize = false; input.value = sample.join("\n"); preview(); };
   $("teamExample").onclick = () => {
-    const clear = teamInputs.some(field => field.value.trim());
-    teamInputs.forEach((field, i) => { field.value = clear ? "" : sample.slice(i * 4, i * 4 + 4).join("\n"); });
+    const example = Array.from({length: leagueSize()}, (_, i) => sample[i] || "Nr " + (i + 1));
+    if (wholeClass()) {
+      const field = $("leagueNames");
+      field.value = field.value.trim() ? "" : example.join("\n");
+    } else {
+      const fields = teamInputs.slice(0, teamCount());
+      const clear = fields.some(field => field.value.trim());
+      fields.forEach((field, i) => { field.value = clear ? "" : example.slice(i * 4, i * 4 + 4).join("\n"); });
+    }
     preview();
   };
   $("clear").onclick = () => { manualSize = false; input.value = ""; preview(); input.focus(); };
@@ -438,7 +504,125 @@ function start() {
   $("next").onclick = () => {
     if (schedule.length === 1) draw();
     else if (round + 1 < schedule.length) showRound(round + 1);
+    else if (isLeague()) openScores(scores.length);
     else editSetup();
+  };
+
+  // Scores use the same team-major player IDs as the seating plan, not names
+  // or seat numbers, which may repeat or change between rounds.
+  let scores = [];
+  const scoreDialog = $("scoreDialog");
+  const entries = $("scoreEntries");
+  const standings = $("standings");
+  const action = $("scoreAction");
+  $("scores").onclick = () => openScores(round);
+  $("closeScores").onclick = () => scoreDialog.close();
+
+  function openScores(index) {
+    const ranking = index === scores.length;
+    const tabs = $("scoreTabs");
+    tabs.replaceChildren();
+    for (let i = 0; i <= scores.length; i++) {
+      const button = document.createElement("button");
+      button.textContent = i === scores.length ? "Klasyfikacja" : "Runda " + (i + 1);
+      button.setAttribute("aria-pressed", String(i === index));
+      button.onclick = () => openScores(i);
+      tabs.append(button);
+    }
+    entries.hidden = ranking;
+    standings.hidden = !ranking;
+    $("printScores").hidden = !ranking;
+    entries.replaceChildren();
+    standings.replaceChildren();
+    if (ranking) showStandings();
+    else showScores(index);
+    if (!scoreDialog.open) scoreDialog.showModal();
+    scoreDialog.scrollTop = 0;
+    tabs.children[index].focus({preventScroll: true});
+  }
+
+  function showScores(index) {
+    const cards = scores[index];
+    $("scoreTitle").textContent = "Zebrane karty · Runda " + (index + 1);
+    action.textContent = "Pokaż klasyfikację";
+    action.onclick = () => openScores(scores.length);
+    function update(team, sum) {
+      sum.textContent = teamScore(cards, team) ?? "–";
+      const missing = cards.filter(n => n === null).length;
+      $("scoreNote").textContent = missing ? "Liczba kart na gracza: 0–70. Brakujące wyniki: " + missing + " z " + cards.length + "." :
+        "Wszystkie wyniki tej rundy wliczono do klasyfikacji.";
+    }
+    for (let team = 0; team < teamCount(); team++) {
+      const row = element("score-row");
+      row.dataset.team = team;
+      const sum = element("score-sum");
+      row.append(element("team-title", (team + 1) + ". " + teams[team]));
+      for (let letter = 0; letter < 4; letter++) {
+        const id = team * 4 + letter;
+        const label = document.createElement("label");
+        label.textContent = "ABCD"[letter] + " · " + names[id];
+        const field = document.createElement("input");
+        field.type = "number";
+        field.inputMode = "numeric";
+        field.autocomplete = "off";
+        field.min = 0;
+        field.max = 70;
+        field.placeholder = "–";
+        field.value = cards[id] ?? "";
+        field.setAttribute("aria-label", teams[team] + ", " + label.textContent + ", liczba kart");
+        field.oninput = () => {
+          cards[id] = field.validity.valid && field.value !== "" ? field.valueAsNumber : null;
+          update(team, sum);
+        };
+        label.append(field);
+        row.append(label);
+      }
+      update(team, sum);
+      row.append(sum);
+      entries.append(row);
+    }
+  }
+
+  function showStandings() {
+    const {rows, complete} = leagueStandings(scores);
+    const missing = complete.indexOf(false);
+    const counted = complete.filter(Boolean).length;
+    const winners = rows.filter(row => row.rank === 1).map(row => teams[row.team]);
+    $("scoreTitle").textContent = missing < 0 ? "Klasyfikacja końcowa" : "Klasyfikacja drużyn";
+    $("scoreNote").textContent = missing < 0 ?
+      (winners.length > 1 ? "Wspólne zwycięstwo: " : "Zwycięstwo: ") + winners.join(", ") :
+      "Pełne rundy: " + counted + " z " + scores.length + ". Niepełne rundy nie wliczają się do sumy.";
+    const table = document.createElement("table");
+    const head = table.createTHead().insertRow();
+    for (const text of ["M.", "Drużyna", ...scores.map((_, i) => "R" + (i+1)), "Suma"]) {
+      const th = document.createElement("th");
+      th.textContent = text;
+      head.append(th);
+    }
+    const body = table.createTBody();
+    for (const {team, rounds, total, rank} of rows) {
+      const row = body.insertRow();
+      row.dataset.team = team;
+      if (counted && rank === 1) row.className = "leader";
+      row.insertCell().textContent = counted ? rank : "–";
+      row.insertCell().append(element("team-title", teams[team]));
+      rounds.forEach((n, i) => { row.insertCell().textContent = complete[i] ? n : "–"; });
+      row.insertCell().textContent = counted ? total : "–";
+    }
+    standings.append(table, element("score-rule", "Wygrywa najmniejsza suma kart. Remis oznacza wspólne miejsce."));
+    $("printScores").hidden = !counted;
+    if (missing >= 0) {
+      action.textContent = "Uzupełnij rundę " + (missing + 1);
+      action.onclick = () => openScores(missing);
+    } else {
+      action.textContent = "Nowa sesja";
+      action.onclick = editSetup;
+    }
+  }
+
+  $("printScores").onclick = async () => {
+    if (document.fullscreenElement) await document.exitFullscreen();
+    window.print();
   };
   // Build from the original schedule, without navigating or resetting the clock.
   function preparePrintPages() {
@@ -489,15 +673,24 @@ function start() {
   });
   $("edit").onclick = editSetup;
   async function editSetup() {
+    if (scores.some(cards => cards.some(n => n !== null)) &&
+        !confirm("Powrót do ustawień usunie wyniki i plan wszystkich rund. Kontynuować?")) return;
     if (document.fullscreenElement) await document.exitFullscreen();
     resetPlan();
-    (input.value ? input : sizeInput).focus();
+    (isLeague() ? $("leagueSize") : input.value ? input : sizeInput).focus();
   }
 
   function resetPlan() {
     timer.reset();
     clock.hidden = true;
     schedule = [];
+    scores = [];
+    scoreDialog.close();
+    options.close();
+    entries.replaceChildren();
+    standings.replaceChildren();
+    action.onclick = null;
+    $("scoreNote").textContent = "";
     $("printPages").replaceChildren();
     round = 0;
     document.body.classList.remove("drawn");
