@@ -136,7 +136,7 @@ legend { padding: 0; }
 #clock[data-state="done"] .readout { background: #ffede9; border-radius: 8px; }
 .drawn .toolbar { padding-block: 9px; }
 #stats { margin-top: 2px; font-variant-numeric: tabular-nums; }
-#tables {
+.boards {
   display: grid;
   grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
   grid-template-rows: repeat(var(--rows), minmax(0, 1fr));
@@ -147,7 +147,7 @@ legend { padding: 0; }
   background: radial-gradient(#dde4f0 1px, transparent 1px) 0 0 / 18px 18px;
 }
 body.drawn main { padding: 0; width: 100%; }
-.drawn #intro, .drawn form { display: none; }
+.drawn #intro, .drawn #setup { display: none; }
 .drawn .workspace { display: block; }
 .drawn #plan, #plan:fullscreen {
   width: 100%;
@@ -306,6 +306,78 @@ body.drawn main { padding: 0; width: 100%; }
   #stats { font-size: 12px; }
   #actions button { min-height: 36px; }
 }
+.choices.modes { grid-template-columns: 1fr 1.3fr; margin: 0 0 14px; }
+.modes label { font-size: 15px; }
+.modes span { height: 40px; }
+#leagueRounds {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  height: 46px;
+  border: 1px solid #bbc9e0;
+  border-radius: 8px;
+  background: #fafbff;
+  color: inherit;
+  font: inherit;
+  padding: 0 8px;
+}
+@media screen and (min-width: 941px) {
+  .league:not(.drawn) .workspace { grid-template-columns: minmax(386px, 32%) minmax(0, 1fr); }
+}
+#teamOrder { color: var(--muted); font-size: 14px; }
+#teams { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; margin: 12px 0; }
+#teams textarea {
+  height: 96px;
+  min-height: 96px;
+  margin: 4px 0 0;
+  padding: 5px 8px;
+  line-height: 21px;
+  font-size: 15px;
+  font-weight: 500;
+  resize: none;
+  background: white;
+  border-left: 4px solid var(--team);
+}
+[data-team="0"] { --team: #f66a1e; --on-team: #401b06; }
+[data-team="1"] { --team: #f5b400; --on-team: #422300; }
+[data-team="2"] { --team: #87c943; --on-team: #173308; }
+[data-team="3"] { --team: #3c4df5; --on-team: white; }
+[data-team="4"] { --team: #d9233e; --on-team: white; }
+[data-team="5"] { --team: #533f3e; --on-team: white; }
+.team-title { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 700; }
+.team-title::before { content: ""; width: 13px; height: 13px; border-radius: 50%; background: var(--team); flex: none; }
+.team-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px; padding: 10px; }
+.league .table { --tone: #263a63; }
+.league .chair {
+  display: grid;
+  place-items: center;
+  background: var(--team);
+  color: var(--on-team);
+  font-size: 4.8cqw;
+  font-weight: 800;
+  width: 13%;
+  transform: translate(-50%, -50%);
+  border: none;
+  border-radius: 2cqw;
+}
+.league .chair::after { display: none; }
+@media screen and (max-width: 500px) {
+  #teams { grid-template-columns: 1fr; }
+  .team-legend { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 6px; }
+  .team-title { font-size: 12px; gap: 4px; }
+  .team-title::before { width: 9px; height: 9px; }
+}
+dialog { padding: 0; border: 0; width: min(390px, 94%); color: var(--ink); border-radius: 8px; }
+dialog::backdrop { background: #0c19395c; }
+dialog form { display: grid; gap: 12px; }
+dialog p { color: var(--muted); }
+#printPages { position: fixed; left: -400mm; top: 0; visibility: hidden; pointer-events: none; }
+.sheet { width: 282mm; height: 194mm; display: flex; flex-direction: column; }
+.sheet .toolbar { padding: 0 0 3mm; }
+.sheet h2 { font-size: 14pt; }
+.sheet .boards { background: white; padding: 0; }
+.sheet .desk { color: var(--tone); border: .6cqw solid; background: white; box-shadow: none; }
+.sheet .chair { border: .4cqw solid var(--tone); }
 @page { size: A4 landscape; margin: 7mm; }
 @media print {
   * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
@@ -317,4 +389,9 @@ body.drawn main { padding: 0; width: 100%; }
   .toolbar > div { display: flex; align-items: center; gap: 16px; }
   h2 { font-size: 14pt; }
   .desk { color: var(--tone); border: .6cqw solid; background: white; box-shadow: none; }
+  .drawn #plan, .drawn #plan:fullscreen { display: block; height: auto; }
+  .drawn #plan > :not(#printPages) { display: none; }
+  #printPages { position: static; visibility: visible; }
+  .sheet { break-inside: avoid; break-after: page; }
+  .sheet:last-child { break-after: auto; }
 }

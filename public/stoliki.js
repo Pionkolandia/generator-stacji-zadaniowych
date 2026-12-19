@@ -118,6 +118,29 @@ function drawRounds(count, limit, rounds) {
   });
 }
 
+const teams = ["Pomidory", "Kukurydze", "Awokado", "Tortille", "Papryczki", "Fasolki"];
+const leagueSeats = ["north pair first", "north pair last", "south pair first", "south pair last"];
+
+function leagueRounds(count) {
+  // Team-major player IDs: 0..3 = team 1 A..D. In later rounds the
+  // movement equals the zero-based letter index, wrapping after table 6.
+  const initial = [0, 1, 3, 4];
+  return Array.from({length: count}, (_, round) => {
+    const tables = teams.map(() => []);
+    teams.forEach((_, team) => {
+      initial.forEach((offset, letter) => {
+        const table = (team + offset + round * letter) % teams.length;
+        tables[table][letter] = team * 4 + letter;
+      });
+    });
+    return tables;
+  });
+}
+
+function teamMembers(value) {
+  return parseNames(value).map(name => name.replace(/^[A-D][.):]\s+/i, ""));
+}
+
 function gridFor(count, width, height) {
   let best = 0, columns = 1;
   for (let n = 1; n <= count; n++) {
@@ -148,7 +171,7 @@ const wideSeats = {
 };
 
 if (typeof module !== "undefined") {
-  module.exports = {parseNames, numberedClass, formatTime, roundTimer, groupSizes, drawRounds, gridFor, seats, wideSeats};
+  module.exports = {parseNames, numberedClass, formatTime, roundTimer, groupSizes, drawRounds, leagueRounds, teamMembers, gridFor, seats, wideSeats};
 } else {
   start();
 }
@@ -179,6 +202,7 @@ function start() {
   let names = [], schedule = [], round = 0;
   const capacity = () => Number(form.elements.capacity.value);
   const rounds = () => Number(form.elements.rounds.value);
+  const isLeague = () => form.elements.mode.value === "league";
   const plural = (n, few, many) => n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? few : many;
 
   function element(className, text) {
@@ -188,20 +212,49 @@ function start() {
     return el;
   }
 
+  const teamInputs = teams.map((name, i) => {
+    const title = (i + 1) + ". " + name;
+    const label = document.createElement("label");
+    label.dataset.team = i;
+    label.append(element("team-title", title));
+    const field = document.createElement("textarea");
+    field.rows = 4;
+    field.wrap = "off";
+    field.spellcheck = false;
+    field.placeholder = "Gracz A\nGracz B\nGracz C\nGracz D";
+    field.setAttribute("aria-label", title);
+    field.setAttribute("aria-describedby", "teamOrder notice");
+    label.append(field);
+    $("teams").append(label);
+    const key = element("team-title", title);
+    key.dataset.team = i;
+    $("teamLegend").append(key);
+    return field;
+  });
+
   function table(group, index) {
     const region = element("table");
     region.setAttribute("role", "group");
     region.setAttribute("aria-label", "Stolik " + (index + 1));
-    const wide = group.some(name => name.length > 7);
+    const league = isLeague();
+    const wide = league || group.some(name => name.length > 7);
+    const positions = league ? leagueSeats : (wide ? wideSeats : seats)[group.length];
     const scene = element(wide ? "scene wide" : "scene");
     const desk = element("desk", "Stolik");
     const number = document.createElement("b");
     number.textContent = index + 1;
     desk.append(number);
     scene.append(desk);
-    group.forEach((name, i) => {
-      const place = element((wide ? wideSeats : seats)[group.length][i]);
-      place.append(element("chair"), element("name", name));
+    group.forEach((player, i) => {
+      const chair = element("chair");
+      const place = element(positions[i]);
+      if (league) {
+        const team = Math.floor(player / 4);
+        place.dataset.team = team;
+        chair.textContent = (team + 1) + "ABCD"[i];
+        chair.setAttribute("aria-label", teams[team] + ", gracz " + "ABCD"[i]);
+      }
+      place.append(chair, element("name", league ? names[player] : player));
       scene.append(place);
     });
     region.append(scene);
@@ -214,10 +267,13 @@ function start() {
     const {columns, rows} = gridFor(count, board.clientWidth, board.clientHeight);
     board.style.setProperty("--columns", columns);
     board.style.setProperty("--rows", rows);
-    // Keep the text proportional to each desk even when printing or resizing.
-    let labels = Array.from(board.querySelectorAll(".name"));
+    fitNames(board);
+  }
+
+  function fitNames(grid) {
+    let labels = Array.from(grid.querySelectorAll(".name"));
     for (const el of labels) el.style.overflowWrap = "normal";
-    const height = board.querySelector(".scene").getBoundingClientRect().height;
+    const height = grid.querySelector(".scene").getBoundingClientRect().height;
     for (let size = 5.8; labels.length && size > 1; size -= 0.25) {
       for (const el of labels) el.style.setProperty("--size", size + "cqw");
       labels = labels.filter(el => {
@@ -235,6 +291,8 @@ function start() {
     $("planTitle").textContent = title;
     $("stats").textContent = total + " " + (total === 1 ? "uczeń" : "uczniów") + " · " +
       count + " " + (count === 1 ? "stolik" : plural(count, "stoliki", "stolików"));
+    if (isLeague()) $("stats").textContent = schedule.length ? "Liga taquerii · 6 drużyn" :
+      "Po rundzie: A zostaje, B o 1 stolik dalej, C o 2, D o 3.";
     board.replaceChildren(...plan.map(table));
     const print = gridFor(count, 283, 181);
     board.style.setProperty("--print-columns", print.columns);
@@ -242,7 +300,42 @@ function start() {
     layout();
   }
 
+  function previewLeague() {
+    const rosters = teamInputs.map(field => teamMembers(field.value));
+    const empty = rosters.every(list => !list.length);
+    const invalid = rosters.findIndex(list => list.length !== 4 || list.some(name => name.length > 80));
+    $("teamExample").textContent = empty ? "Wstaw przykład" : "Wyczyść";
+    $("pairing").textContent = "";
+    $("notice").textContent = "";
+    teamInputs.forEach((field, i) => {
+      field.setAttribute("aria-invalid", String(i === invalid));
+      field.parentElement.querySelector(".team-title").textContent =
+        (i + 1) + ". " + teams[i] + " · " + rosters[i].length + "/4";
+    });
+    names = rosters.flatMap((list, i) => Array.from({length: 4}, (_, j) =>
+      list[j]?.slice(0, 80) || teams[i] + " " + "ABCD"[j]));
+    show(leagueRounds(1)[0], "Liga taquerii · Runda 1");
+    if (invalid !== -1) {
+      const list = rosters[invalid];
+      $("notice").textContent = empty ? "" : teams[invalid] + ": " +
+        (list.length !== 4 ? "wpisz dokładnie 4 osoby." : "skróć wpis do 80 znaków.");
+      return false;
+    }
+    if (new Set(names).size < 24) $("notice").textContent = "Niektóre imiona się powtarzają. Sprawdź składy drużyn.";
+    return true;
+  }
+
   function preview() {
+    const league = isLeague();
+    $("classicSetup").hidden = league;
+    $("sizeField").hidden = league;
+    sizeInput.disabled = league;
+    $("leagueSetup").hidden = !league;
+    $("leagueLength").hidden = !league;
+    $("teamLegend").hidden = !league;
+    document.body.classList.toggle("league", league);
+    $("submitText").textContent = league ? "Rozstaw drużyny" : "Losuj stoliki";
+    if (league) return previewLeague();
     const roster = parseNames(input.value);
     if (!manualSize) sizeInput.value = roster.length || "";
     const count = sizeInput.valueAsNumber;
@@ -280,6 +373,14 @@ function start() {
     return names.length > 0;
   }
 
+  function planFor(index) {
+    return isLeague() ? schedule[index] : schedule[index].map(group => group.map(id => names[id]));
+  }
+
+  function roundTitle(index) {
+    return "Runda " + (index + 1) + " z " + schedule.length;
+  }
+
   function showRound(index) {
     round = index;
     document.body.classList.add("drawn");
@@ -289,14 +390,15 @@ function start() {
       round + 1 === schedule.length ? "Nowa sesja" : "Następna runda";
     clock.hidden = false;
     timer.reset($("minutes").valueAsNumber * 60000);
-    show(schedule[round].map(group => group.map(id => names[id])), "Runda " + (round + 1) + " z " + schedule.length);
+    show(planFor(index), roundTitle(index));
     toggle.focus({preventScroll: true});
     window.scrollTo(0, 0);
   }
 
   function draw() {
-    schedule = drawRounds(names.length, capacity(), rounds());
+    schedule = isLeague() ? leagueRounds(Number($("leagueRounds").value)) : drawRounds(names.length, capacity(), rounds());
     showRound(0);
+    preparePrintPages();
   }
 
   form.addEventListener("submit", event => {
@@ -304,6 +406,11 @@ function start() {
     const valid = preview();
     if (!names.length) $("notice").textContent = "Podaj liczbę uczniów lub wklej listę.";
     if (!valid) {
+      if (isLeague()) {
+        if (!$("notice").textContent) $("notice").textContent = "Wklej po 4 osoby do każdej drużyny.";
+        form.querySelector('#teams [aria-invalid="true"]').focus();
+        return;
+      }
       (names.length && !manualSize ? input : sizeInput).focus();
       return;
     }
@@ -321,6 +428,11 @@ function start() {
     }
   });
   $("sample").onclick = () => { manualSize = false; input.value = sample.join("\n"); preview(); };
+  $("teamExample").onclick = () => {
+    const clear = teamInputs.some(field => field.value.trim());
+    teamInputs.forEach((field, i) => { field.value = clear ? "" : sample.slice(i * 4, i * 4 + 4).join("\n"); });
+    preview();
+  };
   $("clear").onclick = () => { manualSize = false; input.value = ""; preview(); input.focus(); };
   $("previous").onclick = () => showRound(round - 1);
   $("next").onclick = () => {
@@ -328,7 +440,53 @@ function start() {
     else if (round + 1 < schedule.length) showRound(round + 1);
     else editSetup();
   };
-  $("print").onclick = () => window.print();
+  // Build from the original schedule, without navigating or resetting the clock.
+  function preparePrintPages() {
+    const pages = $("printPages");
+    pages.replaceChildren();
+    schedule.forEach((groups, index) => {
+      const sheet = element("sheet");
+      const heading = element("toolbar");
+      const title = document.createElement("h2");
+      title.textContent = roundTitle(index);
+      heading.append(title, element("print-details",
+        (isLeague() ? "Taco Loco · Liga taquerii" : "Stacje zadaniowe") +
+        " · " + names.length + " uczniów · " + $("minutes").value + " min"));
+      sheet.append(heading);
+      if (isLeague()) {
+        const key = $("teamLegend").cloneNode(true);
+        key.removeAttribute("id");
+        sheet.append(key);
+      }
+      const grid = element("boards");
+      const {columns, rows} = gridFor(groups.length, 283, isLeague() ? 169 : 181);
+      grid.style.setProperty("--columns", columns);
+      grid.style.setProperty("--rows", rows);
+      grid.append(...planFor(index).map(table));
+      sheet.append(grid);
+      pages.append(sheet);
+      fitNames(grid);
+    });
+  }
+  const options = $("printOptions");
+  $("print").onclick = () => {
+    if (schedule.length === 1) return window.print();
+    $("printAll").textContent = "Wszystkie rundy (" + schedule.length + ")";
+    $("printCurrent").textContent = "Tylko runda " + (round + 1);
+    options.returnValue = "";
+    options.showModal();
+  };
+  options.addEventListener("close", async () => {
+    if (!["current", "all"].includes(options.returnValue)) return;
+    if (document.fullscreenElement) await document.exitFullscreen();
+    if (options.returnValue === "current") {
+      Array.from($("printPages").children).forEach((page, i) => { page.hidden = i !== round; });
+    }
+    window.print();
+  });
+  window.addEventListener("afterprint", () => {
+    for (const page of $("printPages").children) page.hidden = false;
+  });
   $("edit").onclick = editSetup;
   async function editSetup() {
     if (document.fullscreenElement) await document.exitFullscreen();
@@ -340,6 +498,7 @@ function start() {
     timer.reset();
     clock.hidden = true;
     schedule = [];
+    $("printPages").replaceChildren();
     round = 0;
     document.body.classList.remove("drawn");
     $("actions").hidden = true;

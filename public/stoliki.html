@@ -6,8 +6,8 @@
     <meta name="description" content="Rozlosuj uczniów do stolików na lekcję lub turniej. Wyświetl plan miejsc na tablicy lub wydrukuj na jednej stronie A4.">
     <title>Losowanie stolików | Stacje zadaniowe</title>
     <link rel="icon" href="/assets/favicon.png">
-    <link rel="stylesheet" href="/stoliki.css?v=3">
-    <script defer src="/stoliki.js?v=3"></script>
+    <link rel="stylesheet" href="/stoliki.css?v=4">
+    <script defer src="/stoliki.js?v=4"></script>
   </head>
   <body>
     <main>
@@ -22,14 +22,33 @@
       <div class="workspace">
         <noscript>Włącz JavaScript, aby rozlosować stoliki.</noscript>
         <form id="setup" autocomplete="off" inert>
+          <div class="choices modes" role="radiogroup" aria-label="Wariant turnieju">
+            <label><input type="radio" name="mode" value="solo" checked><span>Klasyk</span></label>
+            <label><input type="radio" name="mode" value="league"><span>Liga taquerii</span></label>
+          </div>
           <div class="settings">
-            <label>Liczba uczniów
+            <label id="sizeField">Liczba uczniów
               <input id="classSize" type="number" min="2" max="60" inputmode="numeric" placeholder="np. 24" aria-describedby="notice">
+            </label>
+            <label id="leagueLength" hidden>Liczba rund
+              <select id="leagueRounds">
+                <option value="2">2 rundy</option>
+                <option value="4" selected>4 rundy</option>
+              </select>
             </label>
             <label>Czas rundy
               <span class="minutes"><input id="minutes" type="number" min="1" max="99" inputmode="numeric" value="15" required aria-label="Czas rundy w minutach"><span>min</span></span>
             </label>
           </div>
+          <div id="leagueSetup" hidden>
+            <div class="row">
+              <strong>6 drużyn po 4 osoby</strong>
+              <button type="button" class="quiet" id="teamExample">Wstaw przykład</button>
+            </div>
+            <p id="teamOrder">Kolejność w drużynie: A, B, C, D.</p>
+            <div id="teams"></div>
+          </div>
+          <div id="classicSetup">
           <div class="row">
             <label for="names">Lista uczniów <span>(opcjonalnie)</span></label>
             <button type="button" class="quiet" id="clear" hidden><svg aria-hidden="true"><use href="/assets/stoliki-icons.svg#Trash2"></use></svg> Wyczyść</button>
@@ -57,9 +76,10 @@
               <label><input type="radio" name="rounds" value="3"><span>3</span></label>
             </div>
           </fieldset>
+          </div>
           <p id="pairing" role="status"></p>
           <p id="notice" role="status"></p>
-          <button class="primary" type="submit"><svg aria-hidden="true"><use href="/assets/stoliki-icons.svg#Shuffle"></use></svg> Losuj stoliki</button>
+          <button class="primary" type="submit"><svg aria-hidden="true"><use href="/assets/stoliki-icons.svg#Shuffle"></use></svg><span id="submitText">Losuj stoliki</span></button>
         </form>
         <section id="plan" aria-labelledby="planTitle">
           <div class="toolbar">
@@ -77,13 +97,24 @@
             </div>
             <div id="actions" hidden>
               <button id="edit" title="Edytuj listę" aria-label="Edytuj listę"><svg aria-hidden="true"><use href="/assets/stoliki-icons.svg#Pencil"></use></svg><span>Edytuj listę</span></button>
-              <button id="print" title="Drukuj plan A4" aria-label="Drukuj plan A4"><svg aria-hidden="true"><use href="/assets/stoliki-icons.svg#Printer"></use></svg><span>Drukuj</span></button>
+              <button id="print" title="Drukuj / PDF" aria-label="Drukuj / PDF" aria-haspopup="dialog"><svg aria-hidden="true"><use href="/assets/stoliki-icons.svg#Printer"></use></svg><span>Drukuj / PDF</span></button>
               <button id="fullscreen" title="Pełny ekran" aria-label="Pełny ekran"><svg aria-hidden="true"><use href="/assets/stoliki-icons.svg#Maximize"></use></svg></button>
               <button id="previous" title="Poprzednia runda" aria-label="Poprzednia runda" hidden><svg aria-hidden="true"><use href="/assets/stoliki-icons.svg#ArrowLeft"></use></svg></button>
               <button id="next" class="primary">Następna runda</button>
             </div>
           </div>
-          <div id="tables"></div>
+          <div id="teamLegend" class="team-legend" hidden></div>
+          <div id="tables" class="boards"></div>
+          <dialog id="printOptions" aria-labelledby="printTitle">
+            <form method="dialog">
+              <h2 id="printTitle">Drukuj / PDF</h2>
+              <p>Każda runda na osobnej stronie A4. Aby zachować plan w jednym pliku, wybierz „Zapisz jako PDF” w oknie drukowania.</p>
+              <button class="primary" value="all" id="printAll">Wszystkie rundy</button>
+              <button value="current" id="printCurrent">Bieżąca runda</button>
+              <button class="quiet" value="cancel">Anuluj</button>
+            </form>
+          </dialog>
+          <div id="printPages" aria-hidden="true"></div>
         </section>
       </div>
     </main>

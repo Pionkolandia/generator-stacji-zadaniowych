@@ -2,7 +2,26 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const {parseNames, numberedClass, formatTime, roundTimer, groupSizes, drawRounds, gridFor, seats, wideSeats} = require("../stoliki.js");
+const {parseNames, numberedClass, formatTime, roundTimer, groupSizes, drawRounds, leagueRounds, teamMembers, gridFor, seats, wideSeats} = require("../stoliki.js");
+
+test("Liga taquerii preserves roster order and follows the tournament diagram", () => {
+  assert.deepEqual(teamMembers("A. Łucja\nB: Marek\nC) Jan Nowak\nD. Anna"), ["Łucja", "Marek", "Jan Nowak", "Anna"]);
+  const plan = leagueRounds(4);
+  assert.deepEqual(leagueRounds(2), plan.slice(0, 2));
+  assert.equal(plan.length, 4);
+  assert.deepEqual(plan[0][0], [0, 21, 14, 11]);
+  for (const [round, tables] of plan.entries()) {
+    assert.equal(tables.length, 6);
+    assert.deepEqual(tables.flat().sort((a,b) => a-b), Array.from({length: 24}, (_, i) => i));
+    for (const [index, group] of tables.entries()) {
+      assert.equal(new Set(group.map(id => Math.floor(id / 4))).size, 4);
+      assert.deepEqual(group.map(id => id % 4), [0,1,2,3]);
+      if (round > 0) group.forEach((id, letter) => {
+        assert.equal(id, plan[round - 1][(index + 6 - letter) % 6][letter]);
+      });
+    }
+  }
+});
 
 test("numbered classes include exactly the requested student numbers", () => {
   assert.deepEqual(numberedClass(3), ["Nr 1", "Nr 2", "Nr 3"]);
