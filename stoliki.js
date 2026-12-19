@@ -6,6 +6,50 @@ function parseNames(value) {
     .filter(Boolean);
 }
 
+function numberedClass(count) {
+  if (!Number.isInteger(count) || count < 2 || count > 60) return [];
+  return Array.from({length: count}, (_, i) => "Nr " + (i + 1));
+}
+
+function formatTime(ms) {
+  const seconds = Math.ceil(ms / 1000);
+  return [Math.floor(seconds / 60), seconds % 60].map(n => String(n).padStart(2, "0")).join(":");
+}
+
+function roundTimer(render) {
+  let duration = 0, remaining = 0, deadline = 0, interval = null;
+
+  function stop() {
+    clearInterval(interval);
+    interval = null;
+  }
+
+  function reset(ms = duration) {
+    stop();
+    duration = remaining = ms;
+    render(remaining, "ready");
+  }
+
+  function tick() {
+    // A throttled background tab must not extend the round.
+    remaining = Math.max(0, deadline - Date.now());
+    if (!remaining) stop();
+    render(remaining, !remaining ? "done" : interval === null ? "paused" : "running");
+  }
+
+  function toggle() {
+    if (interval !== null) {
+      stop();
+    } else {
+      deadline = Date.now() + (remaining || duration);
+      interval = setInterval(tick, 250);
+    }
+    tick();
+  }
+
+  return {reset, toggle};
+}
+
 function groupSizes(count, limit) {
   const tables = Math.ceil(count / limit);
   const base = Math.floor(count / tables);
@@ -59,7 +103,7 @@ const wideSeats = {
 };
 
 if (typeof module !== "undefined") {
-  module.exports = {parseNames, groupSizes, drawTables, gridFor, seats, wideSeats};
+  module.exports = {parseNames, numberedClass, formatTime, roundTimer, groupSizes, drawTables, gridFor, seats, wideSeats};
 } else {
   start();
 }
@@ -68,6 +112,23 @@ function start() {
   const $ = id => document.getElementById(id);
   const form = $("setup");
   const input = $("names");
+  const sizeInput = $("classSize");
+  let manualSize = false;
+  const clock = $("clock");
+  const toggle = $("toggleClock");
+  const statuses = {ready: "Czas rundy", running: "Do końca", paused: "Pauza", done: "Koniec rundy"};
+  const timer = roundTimer((ms, state) => {
+    const time = formatTime(ms);
+    if ($("remaining").textContent !== time) $("remaining").textContent = time;
+    clock.classList.toggle("ending", ms <= 60000);
+    if (clock.dataset.state === state) return;
+    clock.dataset.state = state;
+    $("clockStatus").textContent = statuses[state];
+    toggle.querySelector("span").textContent = state === "running" ? "Pauza" : state === "paused" ? "Wznów" : "Start";
+    toggle.querySelector("use").setAttribute("href", "/assets/stoliki-icons.svg?v=2#" + (state === "running" ? "Pause" : "Play"));
+  });
+  toggle.onclick = timer.toggle;
+  $("resetClock").onclick = () => timer.reset();
   const board = $("tables");
   const sample = "Ania Kuba Ola Franek Maja Leon Nina Jan Lena Bartek Olek Iga Zosia Adaś Hania Filip Pola Igor Klara Tymon Laura Adam Ewa Staś".split(" ");
   let names = [], groups = [], round = 0;
@@ -136,13 +197,18 @@ function start() {
   }
 
   function preview() {
-    names = parseNames(input.value);
+    const roster = parseNames(input.value);
+    if (!manualSize) sizeInput.value = roster.length || "";
+    const count = sizeInput.valueAsNumber;
+    names = roster.length ? roster : numberedClass(count);
     $("clear").hidden = !input.value;
     $("sample").hidden = !!input.value;
-    $("count").textContent = "Liczba uczniów: " + names.length;
+    $("count").textContent = roster.length ? "Na liście: " + roster.length : names.length ? "Numery 1–" + count : "Bez listy: numery";
     const error = names.length > 60 ? "Podziel listę na grupy do 60 osób." :
       names.some(name => name.length > 80) ? "Sprawdź długi wpis. Wklej każdą osobę w osobnym wierszu." :
       names.length === 1 ? "Dodaj jeszcze co najmniej jedną osobę." :
+      !sizeInput.validity.valid ? "Podaj liczbę uczniów od 2 do 60." :
+      roster.length && count !== roster.length ? "Liczba osób na liście: " + roster.length + ". Popraw liczbę uczniów lub listę." :
       capacity() === 2 && names.length % 2 ? "Przy nieparzystej liczbie uczniów wybierz co najmniej 3 miejsca." : "";
     $("notice").textContent = error;
     if (error) {
@@ -164,6 +230,8 @@ function start() {
     round++;
     document.body.classList.add("drawn");
     $("actions").hidden = false;
+    clock.hidden = false;
+    timer.reset($("minutes").valueAsNumber * 60000);
     show(groups.map(group => group.map(id => names[id])), "Runda " + round);
     $("again").focus({preventScroll: true});
     window.scrollTo(0, 0);
@@ -172,26 +240,38 @@ function start() {
   form.addEventListener("submit", event => {
     event.preventDefault();
     const valid = preview();
-    if (!names.length) $("notice").textContent = "Wklej listę co najmniej dwóch uczniów.";
+    if (!names.length) $("notice").textContent = "Podaj liczbę uczniów lub wklej listę.";
     if (!valid) {
-      input.focus();
+      (names.length && !manualSize ? input : sizeInput).focus();
       return;
     }
     draw();
   });
-  form.addEventListener("input", preview);
-  $("sample").onclick = () => { input.value = sample.join("\n"); preview(); };
-  $("clear").onclick = () => { input.value = ""; preview(); input.focus(); };
+  form.addEventListener("input", event => {
+    if (event.target === $("minutes")) return;
+    if (event.target === sizeInput) manualSize = true;
+    preview();
+  });
+  sizeInput.addEventListener("change", () => {
+    if (!sizeInput.value && !sizeInput.validity.badInput) {
+      manualSize = false;
+      preview();
+    }
+  });
+  $("sample").onclick = () => { manualSize = false; input.value = sample.join("\n"); preview(); };
+  $("clear").onclick = () => { manualSize = false; input.value = ""; preview(); input.focus(); };
   $("again").onclick = draw;
   $("print").onclick = () => window.print();
   $("edit").onclick = async () => {
+    timer.reset();
+    clock.hidden = true;
     if (document.fullscreenElement) await document.exitFullscreen();
     groups = [];
     round = 0;
     document.body.classList.remove("drawn");
     $("actions").hidden = true;
     preview();
-    input.focus();
+    (input.value ? input : sizeInput).focus();
   };
   const full = $("fullscreen");
   full.hidden = !document.fullscreenEnabled;

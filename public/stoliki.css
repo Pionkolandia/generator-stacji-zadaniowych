@@ -43,7 +43,24 @@ form { padding: 22px; }
 .row, .toolbar { justify-content: space-between; }
 .row { min-height: 32px; }
 label, legend { font-weight: 750; font-size: 18px; }
-button, textarea { font: inherit; color: inherit; }
+button, textarea, input { font: inherit; color: inherit; }
+.settings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+.settings label { font-size: 15px; }
+.settings input {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  border: 1px solid #bbc9e0;
+  border-radius: 8px;
+  background: #fafbff;
+  padding: 8px 10px;
+  font-size: 20px;
+  font-weight: 750;
+}
+.minutes { position: relative; display: block; }
+.minutes span { position: absolute; top: 50%; transform: translateY(-50%); right: 12px; pointer-events: none; }
+.minutes input { padding-right: 45px; }
+label[for="names"] span, .minutes span { color: var(--muted); font-weight: 500; font-size: 13px; }
 button {
   background: white;
   font-weight: 700;
@@ -55,7 +72,7 @@ button {
   cursor: pointer;
 }
 button:hover, .choices span:hover { background: #edf2ff; border-color: var(--primary); }
-button:focus-visible, a:focus-visible, textarea:focus, input:focus-visible + span {
+button:focus-visible, a:focus-visible, textarea:focus, .settings input:focus, .choices input:focus-visible + span {
   outline: 3px solid #879eff;
   outline-offset: 3px;
 }
@@ -85,7 +102,7 @@ textarea::placeholder { color: #64708a; }
 #count, #stats, small { color: var(--muted); font-size: 14px; }
 small { font-size: 13px; margin-top: 18px; }
 small svg { color: #128060; }
-fieldset { padding: 0; margin: 22px 0; border: 0; min-width: 0; }
+fieldset { padding: 0; margin: 14px 0 18px; border: 0; min-width: 0; }
 legend { padding: 0; }
 .choices { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 10px; }
 .choices input { position: absolute; opacity: 0; width: 1px; height: 1px; }
@@ -100,6 +117,21 @@ legend { padding: 0; }
 #notice:not(:empty) { color: #a1380f; margin-bottom: 14px; font-size: 15px; }
 #plan { display: flex; flex-direction: column; min-width: 0; }
 .toolbar { padding: 16px 24px; border-bottom: 1px solid var(--line); }
+#clock {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--primary);
+}
+.readout { text-align: center; min-width: 144px; }
+#clockStatus { display: block; font-size: 13px; font-weight: 750; }
+#remaining { display: block; font-size: 50px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1; }
+#toggleClock { background: #087c68; color: white; border: none; width: 112px; }
+#toggleClock:hover { background: #066454; }
+#resetClock { padding: 0; width: 44px; }
+#clock.ending .readout { color: #b63125; }
+#clock[data-state="done"] .readout { background: #ffede9; border-radius: 8px; }
+.drawn .toolbar { padding-block: 9px; }
 #stats { margin-top: 2px; font-variant-numeric: tabular-nums; }
 #tables {
   display: grid;
@@ -210,14 +242,23 @@ body.drawn main { padding: 0; width: 100%; }
 .triple.first .name, .triple.first .chair { left: 17%; }
 .triple.last .name, .triple.last .chair { left: 83%; }
 .wide:has(.triple) .desk { width: 82%; }
+@media screen and (max-width: 1100px) {
+  #actions button span { display: none; }
+  #actions { gap: 6px; }
+  #actions button { padding: 0 10px; }
+  #remaining { font-size: 40px; }
+  .readout { min-width: 116px; }
+}
 @media screen and (max-width: 940px) {
   .workspace { grid-template-columns: 1fr; }
   form { padding: 16px; }
   body:not(.drawn) #plan { height: 480px; }
-  #actions button span { display: none; }
-  #actions { gap: 6px; }
-  #actions button { padding: 0 10px; }
   .toolbar { padding: 12px; }
+}
+@media screen and (max-width: 840px) {
+  .toolbar { flex-wrap: wrap; gap: 8px; }
+  #actions { width: 100%; }
+  #again { flex: 1; font-size: 14px; }
 }
 @media screen and (max-width: 640px) {
   h1 { font-size: 30px; }
@@ -225,11 +266,18 @@ body.drawn main { padding: 0; width: 100%; }
   main { padding: 16px 0; }
   header { gap: 10px; margin-bottom: 16px; }
   header img { width: 68px; height: 78px; }
-  .toolbar { flex-wrap: wrap; gap: 8px; }
-  #actions { width: 100%; }
-  #again { flex: 1; font-size: 14px; }
   #tables { padding: 4px; gap: 2px; }
   body:not(.drawn) #plan { height: 400px; }
+}
+@media screen and (max-width: 480px) {
+  #clock { gap: 4px; }
+  #toggleClock { width: 44px; padding: 0; }
+  #toggleClock span { position: absolute; clip-path: inset(50%); }
+  .readout { min-width: 94px; }
+  #remaining { font-size: 32px; }
+  #clockStatus, #stats { font-size: 12px; }
+  .toolbar > div:first-child { flex: 1; min-width: 68px; }
+  .row { flex-wrap: wrap; gap: 0 4px; }
 }
 @media screen and (max-height: 520px) {
   .drawn .toolbar { padding: 4px 10px; }
@@ -241,7 +289,7 @@ body.drawn main { padding: 0; width: 100%; }
 @media print {
   * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   body, main, .workspace { display: block; background: white; margin: 0; padding: 0; width: 100%; }
-  #intro, #setup, #actions { display: none; }
+  #intro, #setup, #actions, #clock { display: none; }
   #plan, .drawn #plan, #plan:fullscreen { height: 194mm; box-shadow: none; border: none; }
   #tables { --columns: var(--print-columns) !important; --rows: var(--print-rows) !important; padding: 0; background: white; }
   .toolbar { padding: 0 0 3mm; }

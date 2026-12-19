@@ -2,7 +2,44 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const {parseNames, groupSizes, drawTables, gridFor, seats, wideSeats} = require("../stoliki.js");
+const {parseNames, numberedClass, formatTime, roundTimer, groupSizes, drawTables, gridFor, seats, wideSeats} = require("../stoliki.js");
+
+test("numbered classes include exactly the requested student numbers", () => {
+  assert.deepEqual(numberedClass(3), ["Nr 1", "Nr 2", "Nr 3"]);
+  assert.equal(numberedClass(60).at(-1), "Nr 60");
+  for (const n of [NaN, 0, 1, 2.5, 61]) assert.deepEqual(numberedClass(n), []);
+});
+
+test("round clock uses elapsed time, keeps partial seconds on pause and resets between rounds", t => {
+  let now = 1000000, tick, display;
+  t.mock.method(Date, "now", () => now);
+  t.mock.method(global, "setInterval", callback => { tick = callback; return 1; });
+  t.mock.method(global, "clearInterval", () => { tick = null; });
+  const timer = roundTimer((ms, state) => { display = [formatTime(ms), state]; });
+  timer.reset(900000);
+  assert.deepEqual(display, ["15:00", "ready"]);
+  timer.toggle();
+  now += 61250;
+  tick();
+  assert.deepEqual(display, ["13:59", "running"]);
+  timer.toggle();
+  now += 900000;
+  assert.equal(tick, null);
+  assert.deepEqual(display, ["13:59", "paused"]);
+  timer.toggle();
+  now += 750;
+  tick();
+  assert.deepEqual(display, ["13:58", "running"]);
+  now += 840000;
+  tick();
+  assert.deepEqual(display, ["00:00", "done"]);
+  assert.equal(tick, null);
+  timer.toggle();
+  assert.deepEqual(display, ["15:00", "running"]);
+  timer.reset(300000);
+  assert.deepEqual(display, ["05:00", "ready"]);
+  assert.equal(tick, null);
+});
 
 test("pasted list keeps full names, accents and duplicate entries", () => {
   assert.deepEqual(parseNames("1. Jan Żak\r\n2)\tAnna  Nowak\n\n3\tJan Żak; Ola, Igor"),
