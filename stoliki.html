@@ -6,8 +6,8 @@
     <meta name="description" content="Rozlosuj uczniów do stolików na lekcję lub turniej. Wyświetl plan miejsc na tablicy lub wydrukuj na jednej stronie A4.">
     <title>Losowanie stolików | Stacje zadaniowe</title>
     <link rel="icon" href="/assets/favicon.png">
-    <link rel="stylesheet" href="/stoliki.css?v=9">
-    <script defer src="/stoliki.js?v=9"></script>
+    <link rel="stylesheet" href="/stoliki.css?v=10">
+    <script defer src="/stoliki.js?v=10"></script>
   </head>
   <body>
     <main>
@@ -140,6 +140,9 @@
                 <label>Nazwa szkoły
                   <input id="diplomaSchool" type="text" maxlength="180" autocomplete="off">
                 </label>
+                <label>Imię i nazwisko nauczyciela
+                  <input id="diplomaTeacher" type="text" maxlength="80" autocomplete="off">
+                </label>
                 <label>Miejscowość
                   <input id="diplomaTown" type="text" maxlength="80" autocomplete="off">
                 </label>
@@ -184,7 +187,7 @@
                   <span>Miejscowość i data</span>
                 </div>
                 <img src="/assets/characters/hello.png" alt="">
-                <span>Podpis organizatora</span>
+                <span><strong class="award-teacher"></strong>Podpis organizatora</span>
               </div>
             </section>
           </template>

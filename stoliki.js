@@ -812,6 +812,7 @@ function start() {
     const date = $("diplomaDate");
     if (!date.reportValidity()) return;
     const school = $("diplomaSchool").value.trim();
+    const teacher = $("diplomaTeacher").value.trim();
     const location = diplomaLocation($("diplomaTown").value, date.valueAsDate);
     if (document.fullscreenElement) await document.exitFullscreen();
     const pages = $("diplomaPages");
@@ -823,6 +824,7 @@ function start() {
       schoolLabel.textContent = school;
       if (school.length > 100) schoolLabel.classList.add("long-name");
       sheet.querySelector(".award-town-date").textContent = location;
+      sheet.querySelector(".award-teacher").textContent = teacher;
       const name = names[id];
       if (/^Nr \d+$/.test(name)) {
         sheet.querySelector(".award-recipient").textContent = "otrzymuje gracz nr " + name.slice(3);
