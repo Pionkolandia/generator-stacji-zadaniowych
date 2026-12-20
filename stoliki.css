@@ -456,6 +456,9 @@ dialog p { color: var(--muted); }
   #actions { gap: 4px; flex-wrap: wrap; }
 }
 #printPages { position: fixed; left: -400mm; top: 0; visibility: hidden; pointer-events: none; }
+#playerPages { display: none; }
+#printCards { background: #edf2ff; color: var(--primary); border-color: #bccafa; }
+#printCards:hover { border-color: var(--primary); }
 .sheet { width: 282mm; height: 194mm; display: flex; flex-direction: column; }
 .sheet .toolbar { padding: 0 0 3mm; }
 .sheet h2 { font-size: 14pt; }
@@ -478,6 +481,50 @@ dialog p { color: var(--muted); }
   .drawn #plan, .drawn #plan:fullscreen { display: block; height: auto; }
   .drawn #plan > :not(#printPages) { display: none; }
   #printPages { position: static; visibility: visible; }
+  .drawn #plan:has(#playerPages:not(:empty)) #printPages { display: none; }
+  .drawn #plan > #playerPages:not(:empty) { display: block; }
+  .card-sheet {
+    display: grid;
+    grid-template: repeat(2, 1fr) / repeat(2, 1fr);
+    gap: 5mm;
+    width: 100%;
+    height: 194mm;
+    break-inside: avoid;
+    position: relative;
+  }
+  .card-sheet + .card-sheet { break-before: page; }
+  .card-sheet::before, .card-sheet::after {
+    content: "";
+    position: absolute;
+    inset: 0 50% 0 auto;
+    border-left: .25mm dashed #abb5c6;
+  }
+  .card-sheet::after { inset: 50% 0 auto; border: 0; border-top: .25mm dashed #abb5c6; }
+  .player-card {
+    display: flex;
+    flex-direction: column;
+    gap: 2mm;
+    padding: 4mm;
+    border: .4mm solid #aebcd4;
+    border-top: 1.4mm solid var(--team, var(--primary));
+    border-radius: 2mm;
+    color: var(--ink);
+  }
+  .card-heading, .card-footer { display: flex; justify-content: space-between; align-items: center; font-weight: 750; }
+  .card-heading { font-size: 10pt; min-height: 7mm; }
+  .card-variant { text-transform: uppercase; }
+  .card-brand { color: var(--primary); }
+  .card-team { padding: .8mm 2mm; border-radius: 1.5mm; color: var(--on-team); background: var(--team); }
+  .card-name { font-size: 16pt; line-height: 1.1; font-weight: 800; overflow-wrap: anywhere; }
+  .player-card.long-name .card-name { font-size: 11pt; }
+  .player-card table { width: 100%; height: 51mm; border-collapse: collapse; table-layout: fixed; text-align: center; }
+  .player-card.long-name table { height: 44mm; }
+  .player-card :is(td, th) { border: .3mm solid #9faec7; }
+  .player-card th { height: 8mm; font-size: 11pt; background: #edf2ff; }
+  .player-card td { font-size: 13pt; font-weight: 650; }
+  .player-card td:nth-child(2) { color: #1b3dba; font-size: 16pt; font-weight: 800; }
+  .card-footer { margin-top: auto; font-size: 11pt; min-height: 7mm; }
+  .card-footer > div::after { content: ""; display: inline-block; width: 30mm; margin-left: 2mm; border-bottom: .35mm solid; }
   .sheet { break-inside: avoid; break-after: page; }
   .sheet:last-child { break-after: auto; }
   #plan:has(#scoreDialog[open] #standings:not([hidden])) #printPages { display: none; }

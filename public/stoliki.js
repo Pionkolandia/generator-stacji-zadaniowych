@@ -123,6 +123,14 @@ const teams = ["Pomidory", "Kukurydze", "Awokado", "Tortille", "Papryczki", "Fas
 const leagueSeats = ["north pair first", "north pair last", "south pair first", "south pair last"];
 
 function leagueRounds(count, size = 6) {
+  if (size === 2 || size === 3) {
+    // One player per team at each of four tables. Each column and the
+    // pairwise XOR of any two columns permute 0..3, so opponents never repeat.
+    const shifts = [[0,0,0], [1,2,3], [2,3,1], [3,1,2]];
+    return shifts.slice(0, count).map(round =>
+      Array.from({length: 4}, (_, table) =>
+        round.slice(0, size).map((shift, team) => team * 4 + (table ^ shift))));
+  }
   // Distinct offsets keep teammates apart after each move of 0, 1, 2, 3.
   // Four tables require a different rotation, even with a different start.
   const starts = {6: [0,1,3,4], 8: [0,1,3,4], 9: [0,1,2,5], 12: [0,1,2,4]};
@@ -139,6 +147,16 @@ function leagueRounds(count, size = 6) {
     });
     return tables;
   });
+}
+
+function playerTables(schedule) {
+  const routes = Array.from({length: schedule[0].flat().length}, () => []);
+  schedule.forEach(tables => {
+    tables.forEach((players, i) => {
+      for (const id of players) routes[id].push(i + 1);
+    });
+  });
+  return routes;
 }
 
 function validCards(n) {
@@ -230,7 +248,7 @@ const wideSeats = {
 };
 
 if (typeof module !== "undefined") {
-  module.exports = {parseNames, numberedClass, formatTime, roundTimer, groupSizes, drawRounds, leagueRounds, teamMembers, teamScore, leagueStandings, classicTable, classicStandings, gridFor, seats, wideSeats};
+  module.exports = {parseNames, numberedClass, formatTime, roundTimer, groupSizes, drawRounds, leagueRounds, playerTables, teamMembers, teamScore, leagueStandings, classicTable, classicStandings, gridFor, seats, wideSeats};
 } else {
   start();
 }
@@ -265,7 +283,7 @@ function start() {
   const wholeClass = () => form.elements.source.value === "class";
   const leagueSize = () => Number($("leagueSize").value);
   const teamCount = () => leagueSize() / 4;
-  for (let n = 16; n <= teams.length * 4; n += 4) {
+  for (let n = 8; n <= teams.length * 4; n += 4) {
     $("leagueSize").add(new Option(n, n, n === 24, n === 24));
   }
   const plural = (n, few, many) => n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? few : many;
@@ -321,7 +339,7 @@ function start() {
       return;
     }
     // Keep an incomplete last team editable without dropping any names.
-    $("leagueSize").value = Math.max(16, 4 * Math.ceil(roster.length / 4));
+    $("leagueSize").value = Math.max(8, 4 * Math.ceil(roster.length / 4));
     copyToTeams(roster);
   }
 
@@ -337,7 +355,7 @@ function start() {
     region.setAttribute("aria-label", "Stolik " + (index + 1));
     const league = isLeague();
     const wide = league || group.some(name => name.length > 7);
-    const positions = league ? leagueSeats : (wide ? wideSeats : seats)[group.length];
+    const positions = league && group.length === 4 ? leagueSeats : (wide ? wideSeats : seats)[group.length];
     const scene = element(wide ? "scene wide" : "scene");
     const desk = element("desk", "Stolik");
     const number = document.createElement("b");
@@ -350,8 +368,9 @@ function start() {
       if (league) {
         const team = Math.floor(player / 4);
         place.dataset.team = team;
-        chair.textContent = (team + 1) + "ABCD"[i];
-        chair.setAttribute("aria-label", teams[team] + ", gracz " + "ABCD"[i]);
+        const letter = "ABCD"[player % 4];
+        chair.textContent = (team + 1) + letter;
+        chair.setAttribute("aria-label", teams[team] + ", gracz " + letter);
       }
       place.append(chair, element("name", league ? names[player] : player));
       scene.append(place);
@@ -391,6 +410,7 @@ function start() {
     $("stats").textContent = total + " " + (total === 1 ? "uczeń" : "uczniów") + " · " +
       count + " " + (count === 1 ? "stolik" : plural(count, "stoliki", "stolików"));
     if (isLeague()) $("stats").textContent = schedule.length ? "Liga taquerii · " + teamCount() + " " + plural(teamCount(), "drużyny", "drużyn") :
+      teamCount() < 4 ? "4 stoliki po " + teamCount() + " osoby · W każdej rundzie inni rywale." :
       teamCount() === 4 ? "Przesiadki dla 4 drużyn · A zostaje, B, C i D według planu." :
       "Po rundzie: A zostaje, B o 1 stolik dalej, C o 2, D o 3.";
     board.replaceChildren(...plan.map(table));
@@ -421,8 +441,8 @@ function start() {
     if (auto) {
       $("teamExample").textContent = roster.length ? "Wyczyść" : "Wstaw przykład";
       $("leagueCount").textContent = roster.length ? "Na liście: " + roster.length + " / " + leagueSize() : "Bez listy: numery 1–" + leagueSize();
-      const error = roster.length && (roster.length < 16 || roster.length > 60 || roster.length % 4) ?
-        "Liga wymaga od 16 do 60 osób w pełnych drużynach po 4." :
+      const error = roster.length && (roster.length < 8 || roster.length > 60 || roster.length % 4) ?
+        "Liga wymaga od 8 do 60 osób w pełnych drużynach po 4." :
         roster.length && roster.length !== leagueSize() ? "Dopasuj liczbę uczniów do listy lub popraw listę." :
         roster.some(name => name.length > 80) ? "Skróć każdy wpis do 80 znaków." : "";
       names = !error && roster.length ? roster : numberedClass(leagueSize());
@@ -559,7 +579,7 @@ function start() {
     if (event.target.name === "mode" && isLeague() && !drawnRoster && !$("leagueNames").value && input.value.trim()) {
       $("leagueNames").value = input.value;
       const count = parseNames(input.value).length;
-      if (count >= 16 && count <= 60 && count % 4 === 0) $("leagueSize").value = count;
+      if (count >= 8 && count <= 60 && count % 4 === 0) $("leagueSize").value = count;
     }
     if (isLeague() && !wholeClass() && !editedTeams && ["mode", "source"].includes(event.target.name)) {
       transferRoster();
@@ -799,23 +819,66 @@ function start() {
       fitNames(grid);
     });
   }
+  function preparePlayerCards() {
+    const pages = $("playerPages");
+    const league = isLeague();
+    const columns = league ? ["Runda", "Stolik", "Zebrane karty"] :
+      ["Runda", "Stolik", "Karty", "Miejsce", "Punkty"];
+    pages.replaceChildren();
+    playerTables(schedule).forEach((route, id) => {
+      if (id % 4 === 0) pages.append(element("card-sheet"));
+      const card = element("player-card");
+      if (names[id].length > 32) card.classList.add("long-name");
+      const head = element("card-heading");
+      head.append(element("card-variant", league ? "Karta gracza · Liga taquerii" : "Karta gracza · Klasyk"));
+      if (league) {
+        const team = Math.floor(id / 4);
+        card.dataset.team = team;
+        head.append(element("card-team", (team + 1) + "ABCD"[id % 4] + " · " + teams[team]));
+      } else {
+        head.append(element("card-brand", "Stacje zadaniowe"));
+      }
+      const grid = document.createElement("table");
+      const header = grid.createTHead().insertRow();
+      for (const column of columns) {
+        const th = document.createElement("th");
+        th.textContent = column;
+        header.append(th);
+      }
+      const body = grid.createTBody();
+      route.forEach((table, i) => {
+        const row = body.insertRow();
+        row.insertCell().textContent = i + 1;
+        row.insertCell().textContent = table;
+        for (let j = 2; j < columns.length; j++) row.insertCell();
+      });
+      const footer = element("card-footer");
+      footer.append(element("", "Klasa"), element("", league ? "Suma kart" : "Suma punktów"));
+      card.append(head, element("card-name", names[id]), grid, footer);
+      pages.lastElementChild.append(card);
+    });
+  }
+
   const options = $("printOptions");
   $("print").onclick = () => {
-    if (schedule.length === 1) return window.print();
-    $("printAll").textContent = "Wszystkie rundy (" + schedule.length + ")";
+    $("printAll").textContent = schedule.length === 1 ? "Plan stolików" : "Wszystkie rundy (" + schedule.length + ")";
+    $("printCurrent").hidden = schedule.length === 1;
     $("printCurrent").textContent = "Tylko runda " + (round + 1);
+    $("printCards").textContent = "Karty graczy (" + names.length + ")";
     options.returnValue = "";
     options.showModal();
   };
   options.addEventListener("close", async () => {
-    if (!["current", "all"].includes(options.returnValue)) return;
+    if (!["current", "all", "cards"].includes(options.returnValue)) return;
     if (document.fullscreenElement) await document.exitFullscreen();
+    if (options.returnValue === "cards") preparePlayerCards();
     if (options.returnValue === "current") {
       Array.from($("printPages").children).forEach((page, i) => { page.hidden = i !== round; });
     }
     window.print();
   });
   window.addEventListener("afterprint", () => {
+    $("playerPages").replaceChildren();
     for (const page of $("printPages").children) page.hidden = false;
   });
   $("edit").onclick = editSetup;
@@ -842,6 +905,7 @@ function start() {
     action.onclick = null;
     $("scoreNote").textContent = "";
     $("printPages").replaceChildren();
+    $("playerPages").replaceChildren();
     round = 0;
     document.body.classList.remove("drawn");
     $("actions").hidden = true;

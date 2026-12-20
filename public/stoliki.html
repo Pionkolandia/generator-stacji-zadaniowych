@@ -6,8 +6,8 @@
     <meta name="description" content="Rozlosuj uczniów do stolików na lekcję lub turniej. Wyświetl plan miejsc na tablicy lub wydrukuj na jednej stronie A4.">
     <title>Losowanie stolików | Stacje zadaniowe</title>
     <link rel="icon" href="/assets/favicon.png">
-    <link rel="stylesheet" href="/stoliki.css?v=6">
-    <script defer src="/stoliki.js?v=6"></script>
+    <link rel="stylesheet" href="/stoliki.css?v=7">
+    <script defer src="/stoliki.js?v=7"></script>
   </head>
   <body>
     <main>
@@ -142,13 +142,15 @@
           <dialog id="printOptions" aria-labelledby="printTitle">
             <form method="dialog">
               <h2 id="printTitle">Drukuj / PDF</h2>
-              <p>Każda runda na osobnej stronie A4. Aby zachować plan w jednym pliku, wybierz „Zapisz jako PDF” w oknie drukowania.</p>
+              <p>Plan miejsc: jedna runda na stronie A4. Karty graczy: cztery na stronie A4.</p>
               <button class="primary" value="all" id="printAll">Wszystkie rundy</button>
               <button value="current" id="printCurrent">Bieżąca runda</button>
+              <button value="cards" id="printCards">Karty graczy</button>
               <button class="quiet" value="cancel">Anuluj</button>
             </form>
           </dialog>
           <div id="printPages" aria-hidden="true"></div>
+          <div id="playerPages" aria-hidden="true"></div>
         </section>
       </div>
     </main>

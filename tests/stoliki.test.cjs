@@ -2,7 +2,40 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const {parseNames, numberedClass, formatTime, roundTimer, groupSizes, drawRounds, leagueRounds, teamMembers, leagueStandings, classicTable, classicStandings, gridFor, seats, wideSeats} = require("../stoliki.js");
+const {parseNames, numberedClass, formatTime, roundTimer, groupSizes, drawRounds, leagueRounds, playerTables, teamMembers, leagueStandings, classicTable, classicStandings, gridFor, seats, wideSeats} = require("../stoliki.js");
+
+test("player cards follow original IDs and one-based tables throughout the draw", () => {
+  for (const schedule of [drawRounds(11, 4, 3), drawRounds(5, 5, 1), leagueRounds(4), leagueRounds(3, 15)]) {
+    const cards = playerTables(schedule);
+    assert.equal(cards.length, schedule[0].flat().length);
+    cards.forEach((tables, id) => {
+      assert.equal(tables.length, schedule.length);
+      tables.forEach((table, i) => assert.ok(schedule[i][table - 1].includes(id)));
+    });
+  }
+});
+
+test("leagues of 8 or 12 use four tables with no teammates or repeated opponents", () => {
+  for (const teams of [2,3]) {
+    const plan = leagueRounds(4, teams);
+    const pairs = new Set();
+    for (const [i, tables] of plan.entries()) {
+      assert.equal(tables.length, 4);
+      assert.deepEqual(tables.flat().sort((a,b) => a-b), Array.from({length: teams * 4}, (_, id) => id));
+      for (const group of tables) {
+        assert.equal(group.length, teams);
+        assert.equal(new Set(group.map(id => Math.floor(id / 4))).size, teams);
+        for (const a of group) for (const b of group) {
+          if (a >= b) continue;
+          assert.ok(!pairs.has(a + ":" + b));
+          pairs.add(a + ":" + b);
+        }
+      }
+      if (i > 0) assert.deepEqual(leagueRounds(i+1, teams), plan.slice(0, i+1));
+    }
+    for (const route of playerTables(plan)) assert.equal(new Set(route).size, 4);
+  }
+});
 
 test("Klasyk assigns points at the player's actual table and shares the better place on ties", () => {
   const results = classicTable([2,0,1,3], [3,0,0,5]);
@@ -27,7 +60,7 @@ test("Klasyk tracks students across moving tables, recalculates edits and ignore
   assert.equal(results().rows[0].id, 0);
 });
 
-test("every supported league size seats four different teams at each table", () => {
+test("leagues of at least 16 seat four different teams at each table", () => {
   for (let size = 4; size <= 15; size++) {
     const plan = leagueRounds(4, size);
     assert.deepEqual(leagueRounds(2, size), plan.slice(0, 2));
