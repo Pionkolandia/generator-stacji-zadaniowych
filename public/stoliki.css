@@ -459,6 +459,15 @@ dialog p { color: var(--muted); }
 #playerPages, #diplomaPages { display: none; }
 #printDiplomas { color: #075d4a; background: #e4f9ef; border-color: #9bdcc4; }
 #printDiplomas:hover { border-color: #087c68; }
+#diplomaDetails { margin: 20px 0 0; }
+#diplomaDetails legend { font-size: 16px; }
+#diplomaDetails legend span { font-size: 14px; font-weight: 400; color: var(--muted); }
+#diplomaDetails .settings { grid-template-columns: 2fr 1.2fr 1fr; margin: 10px 0 0; }
+#diplomaDetails label { min-width: 0; font-size: 14px; }
+#diplomaDetails input { min-width: 0; height: 44px; font-size: 16px; font-weight: 500; }
+@media screen and (max-width: 700px) {
+  #diplomaDetails .settings { grid-template-columns: 1fr; }
+}
 #printCards { background: #edf2ff; color: var(--primary); border-color: #bccafa; }
 #printCards:hover { border-color: var(--primary); }
 .sheet { width: 282mm; height: 194mm; display: flex; flex-direction: column; }
@@ -534,7 +543,7 @@ dialog p { color: var(--muted); }
     display: block; position: static; width: 100%; max-width: none; max-height: none; padding: 0; margin: 0;
   }
   #scoreDialog::backdrop { background: transparent; }
-  #scoreDialog :is(button, #scoreTabs, #scoreRange, .score-actions) { display: none; }
+  #scoreDialog :is(button, #scoreTabs, #scoreRange, #diplomaDetails, .score-actions) { display: none; }
   #standings tr { break-inside: avoid; }
   #standings :is(td, th) { padding-block: 6px; }
   body:not(.league):has(#scoreDialog[open] #standings:not([hidden])):has(#diplomaPages:empty) { page: individual; }
@@ -564,6 +573,13 @@ dialog p { color: var(--muted); }
     width: 23mm; height: .45mm; background: var(--gold); margin-inline: 5mm;
   }
   .award-heading { font: bold 64pt/1.1 Georgia, serif; margin: 3mm 0 2mm; }
+  .diploma:has(.award-school:not(:empty)) { padding-top: 12mm; }
+  .award-school:not(:empty) {
+    width: 176mm; margin: 2mm auto 0; font-size: 13pt; font-weight: 650;
+    line-height: 1.15; text-wrap: balance; overflow-wrap: anywhere;
+  }
+  .award-school.long-name { font-size: 10pt; }
+  .award-school:not(:empty) + .award-heading { font-size: 56pt; margin-top: 1mm; }
   .award-recipient { font: italic 17pt Georgia, serif; }
   .award-name {
     width: 84%;
@@ -596,6 +612,9 @@ dialog p { color: var(--muted); }
     justify-content: space-between;
   }
   .award-footer img { width: 36mm; }
+  .award-location { width: 64mm; }
+  .award-location span { display: block; }
+  .award-town-date { font-size: 12pt; font-weight: 650; line-height: 1.25; overflow-wrap: anywhere; margin-bottom: 2mm; }
   .award-footer span { width: 64mm; padding-top: 2mm; border-top: .3mm solid; font-size: 11pt; }
   .award-seal {
     position: absolute;

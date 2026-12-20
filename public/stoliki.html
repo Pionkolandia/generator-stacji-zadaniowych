@@ -6,8 +6,8 @@
     <meta name="description" content="Rozlosuj uczniów do stolików na lekcję lub turniej. Wyświetl plan miejsc na tablicy lub wydrukuj na jednej stronie A4.">
     <title>Losowanie stolików | Stacje zadaniowe</title>
     <link rel="icon" href="/assets/favicon.png">
-    <link rel="stylesheet" href="/stoliki.css?v=8">
-    <script defer src="/stoliki.js?v=8"></script>
+    <link rel="stylesheet" href="/stoliki.css?v=9">
+    <script defer src="/stoliki.js?v=9"></script>
   </head>
   <body>
     <main>
@@ -134,6 +134,20 @@
             <p id="scoreNote" role="status"></p>
             <div id="scoreEntries"></div>
             <div id="standings" hidden></div>
+            <fieldset id="diplomaDetails" hidden>
+              <legend>Dane na dyplomach <span>(opcjonalnie)</span></legend>
+              <div class="settings">
+                <label>Nazwa szkoły
+                  <input id="diplomaSchool" type="text" maxlength="180" autocomplete="off">
+                </label>
+                <label>Miejscowość
+                  <input id="diplomaTown" type="text" maxlength="80" autocomplete="off">
+                </label>
+                <label>Data turnieju
+                  <input id="diplomaDate" type="date" min="0001-01-01" max="9999-12-31" autocomplete="off">
+                </label>
+              </div>
+            </fieldset>
             <div class="score-actions">
               <button id="printDiplomas" hidden><svg aria-hidden="true"><use href="/assets/stoliki-icons.svg#Printer"></use></svg>Drukuj dyplomy</button>
               <button id="printScores">Drukuj / PDF</button>
@@ -157,6 +171,7 @@
             <section class="diploma">
               <div class="award-seal"></div>
               <div class="award-program">Szkoła jest SMART!</div>
+              <div class="award-school"></div>
               <div class="award-heading">Dyplom</div>
               <div class="award-recipient">otrzymuje</div>
               <div class="award-name"></div>
@@ -164,7 +179,10 @@
               <div class="award-event"></div>
               <div class="award-team" hidden></div>
               <div class="award-footer">
-                <span>Miejscowość i data</span>
+                <div class="award-location">
+                  <div class="award-town-date"></div>
+                  <span>Miejscowość i data</span>
+                </div>
                 <img src="/assets/characters/hello.png" alt="">
                 <span>Podpis organizatora</span>
               </div>

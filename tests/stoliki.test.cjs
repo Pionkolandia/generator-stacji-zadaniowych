@@ -2,7 +2,15 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const {parseNames, numberedClass, formatTime, roundTimer, groupSizes, drawRounds, leagueRounds, playerTables, teamMembers, leagueStandings, classicTable, classicStandings, diplomaRecipients, gridFor, seats, wideSeats} = require("../stoliki.js");
+const {parseNames, numberedClass, formatTime, roundTimer, groupSizes, drawRounds, leagueRounds, playerTables, teamMembers, leagueStandings, classicTable, classicStandings, diplomaRecipients, diplomaLocation, gridFor, seats, wideSeats} = require("../stoliki.js");
+
+test("diplomas use the selected Polish calendar date and allow either field to be blank", () => {
+  const date = new Date("2027-05-14T00:00:00.000Z");
+  assert.equal(diplomaLocation("  Toruń ", date), "Toruń, 14 maja 2027 r.");
+  assert.equal(diplomaLocation("", date), "14 maja 2027 r.");
+  assert.equal(diplomaLocation("Toruń", null), "Toruń");
+  assert.equal(diplomaLocation(" ", null), "");
+});
 
 test("Klasyk diplomas keep individual ranks after ties and corrections", () => {
   const cards = [5,0,0,2];

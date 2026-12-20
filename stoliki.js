@@ -210,6 +210,12 @@ function diplomaRecipients(rows) {
     : [0,1,2,3].map(offset => ({id: team * 4 + offset, team, rank})));
 }
 
+function diplomaLocation(town, date) {
+  // Date inputs return midnight UTC, regardless of the teacher's time zone.
+  const day = date ? date.toLocaleDateString("pl-PL", {dateStyle: "long", timeZone: "UTC"}) + " r." : "";
+  return [town.trim(), day].filter(Boolean).join(", ");
+}
+
 function rankRows(rows, highestWins) {
   const complete = rows[0].rounds.map((_, i) => rows.every(row => row.rounds[i] !== null));
   for (const row of rows) {
@@ -256,7 +262,7 @@ const wideSeats = {
 };
 
 if (typeof module !== "undefined") {
-  module.exports = {parseNames, numberedClass, formatTime, roundTimer, groupSizes, drawRounds, leagueRounds, playerTables, teamMembers, teamScore, leagueStandings, classicTable, classicStandings, diplomaRecipients, gridFor, seats, wideSeats};
+  module.exports = {parseNames, numberedClass, formatTime, roundTimer, groupSizes, drawRounds, leagueRounds, playerTables, teamMembers, teamScore, leagueStandings, classicTable, classicStandings, diplomaRecipients, diplomaLocation, gridFor, seats, wideSeats};
 } else {
   start();
 }
@@ -653,6 +659,7 @@ function start() {
     standings.hidden = !ranking;
     $("printScores").hidden = !ranking;
     diplomas.hidden = true;
+    $("diplomaDetails").hidden = true;
     diplomas.onclick = null;
     entries.replaceChildren();
     standings.replaceChildren();
@@ -748,6 +755,7 @@ function start() {
     const counted = complete.filter(Boolean).length;
     const final = scope.value === "all" && missing < 0;
     diplomas.hidden = !final;
+    $("diplomaDetails").hidden = !final;
     diplomas.onclick = final ? () => printDiplomas(rows) : null;
     const title = row => league ? teams[row.team] : names[row.id];
     const winners = rows.filter(row => row.rank === 1).map(title);
@@ -801,12 +809,20 @@ function start() {
   }
 
   async function printDiplomas(rows) {
+    const date = $("diplomaDate");
+    if (!date.reportValidity()) return;
+    const school = $("diplomaSchool").value.trim();
+    const location = diplomaLocation($("diplomaTown").value, date.valueAsDate);
     if (document.fullscreenElement) await document.exitFullscreen();
     const pages = $("diplomaPages");
     const template = $("diplomaTemplate");
     pages.replaceChildren();
     for (const {id, team, rank} of diplomaRecipients(rows)) {
       const sheet = template.content.firstElementChild.cloneNode(true);
+      const schoolLabel = sheet.querySelector(".award-school");
+      schoolLabel.textContent = school;
+      if (school.length > 100) schoolLabel.classList.add("long-name");
+      sheet.querySelector(".award-town-date").textContent = location;
       const name = names[id];
       if (/^Nr \d+$/.test(name)) {
         sheet.querySelector(".award-recipient").textContent = "otrzymuje gracz nr " + name.slice(3);
@@ -947,6 +963,7 @@ function start() {
     standings.replaceChildren();
     action.onclick = null;
     diplomas.onclick = null;
+    for (const field of $("diplomaDetails").querySelectorAll("input")) field.value = "";
     $("diplomaPages").replaceChildren();
     $("scoreNote").textContent = "";
     $("printPages").replaceChildren();
