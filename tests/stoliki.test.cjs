@@ -2,12 +2,36 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const {parseNames, numberedClass, formatTime, roundTimer, groupSizes, drawRounds, leagueRounds, teamMembers, leagueStandings, gridFor, seats, wideSeats} = require("../stoliki.js");
+const {parseNames, numberedClass, formatTime, roundTimer, groupSizes, drawRounds, leagueRounds, teamMembers, leagueStandings, classicTable, classicStandings, gridFor, seats, wideSeats} = require("../stoliki.js");
+
+test("Klasyk assigns points at the player's actual table and shares the better place on ties", () => {
+  const results = classicTable([2,0,1,3], [3,0,0,5]);
+  assert.deepEqual(results.map(r => [r.id, r.place, r.points]), [[2,1,5],[0,3,2],[1,1,5],[3,4,1]]);
+  assert.deepEqual(classicTable([0,1,2], [0,1,2]).map(r => r.points), [5,3,1]);
+  assert.deepEqual(classicTable([0,1,2,3,4], [1,2,3,4,5]).map(r => r.points), [5,3,2,1,1]);
+  for (const invalid of [-1, null, 71, 0.1, NaN]) {
+    assert.equal(classicTable([2,0,1], [1,invalid,0]), null);
+  }
+});
+
+test("Klasyk tracks students across moving tables, recalculates edits and ignores partial rounds", () => {
+  const schedule = [[[0,1,2],[3,4,5]], [[2,4,0],[1,3,5]]];
+  const cards = [[0,2,5,0,2,5], [2,3,0,1,4,null]];
+  const results = () => classicStandings(schedule, cards);
+  assert.deepEqual(results().complete, [true,false]);
+  assert.deepEqual(results().rows.map(r => r.total), [5,5,3,3,1,1]);
+  cards[1][5] = 4;
+  assert.deepEqual(results().rows.map(r => [r.id,r.total,r.rank]), [[3,10,1],[0,8,2],[1,6,3],[2,6,3],[4,4,5],[5,2,6]]);
+  assert.deepEqual(results().rows[0].details[1], {table:2, cards:1, place:1});
+  cards[0][3] = 6;
+  assert.equal(results().rows[0].id, 0);
+});
 
 test("every supported league size seats four different teams at each table", () => {
   for (let size = 4; size <= 15; size++) {
     const plan = leagueRounds(4, size);
     assert.deepEqual(leagueRounds(2, size), plan.slice(0, 2));
+    assert.deepEqual(leagueRounds(3, size), plan.slice(0, 3));
     for (const [round, tables] of plan.entries()) {
       assert.equal(tables.length, size);
       assert.deepEqual(tables.flat().sort((a,b) => a-b), Array.from({length: size * 4}, (_, i) => i));

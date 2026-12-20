@@ -311,7 +311,7 @@ body.drawn main { padding: 0; width: 100%; }
 .modes span { height: 40px; }
 .league .settings { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .league .settings input { height: 46px; }
-.settings select {
+.settings select, #scoreScope {
   display: block;
   width: 100%;
   margin-top: 6px;
@@ -393,6 +393,10 @@ dialog p { color: var(--muted); }
 #scoreTabs button { flex: 1; white-space: nowrap; }
 #scoreTabs [aria-pressed="true"] { background: var(--primary); color: white; }
 #scoreNote { margin: 16px 0; }
+#scoreRange { display: flex; gap: 12px; align-items: center; margin-top: 16px; font-size: 15px; }
+#scoreScope { width: auto; margin: 0; height: 40px; }
+#scoreNote, .pupil-title { overflow-wrap: anywhere; }
+.pupil-title { font-weight: 650; }
 .score-actions { justify-content: flex-end; }
 .score-row {
   display: grid;
@@ -410,6 +414,10 @@ dialog p { color: var(--muted); }
 .score-row input:invalid { border-color: #b63125; background: #ffede9; }
 .score-sum { color: var(--primary); font-size: 21px; font-weight: 800; text-align: center; }
 .score-sum::before { content: "Suma"; display: block; font-size: 12px; color: var(--muted); }
+.classic-row { grid-template-columns: 90px repeat(var(--players), minmax(0, 1fr)); }
+.classic-row label { grid-template-rows: 1fr auto auto; }
+.table-title { font-weight: 750; }
+.place-points { min-height: 18px; color: #076753; font-size: 12px; }
 #standings table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 #standings :is(td, th) { padding: 10px 4px; border-bottom: 1px solid var(--line); text-align: center; }
 #standings :is(td, th):nth-child(2) { text-align: left; }
@@ -418,7 +426,7 @@ dialog p { color: var(--muted); }
 #standings .leader { background: #e4f9ef; color: #076753; font-weight: 750; }
 .score-rule { margin-top: 12px; }
 @media screen and (max-width: 1250px) {
-  .league #actions button span { display: none; }
+  #actions button span { display: none; }
 }
 @media screen and (max-width: 700px) {
   #scoreDialog { padding: 14px; width: 98%; max-width: 98%; }
@@ -429,6 +437,11 @@ dialog p { color: var(--muted); }
   .score-sum { grid-area: 1 / 4; }
   .score-sum::before { display: none; }
   .score-row label { font-size: 12px; }
+  .classic-row { grid-template-columns: repeat(min(var(--players), 3), minmax(0, 1fr)); gap: 8px; }
+  .classic-row:has(label:nth-child(5):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .table-title { grid-column: 1 / -1; }
+  #scoreRange { flex-wrap: wrap; gap: 4px; }
+  #scoreScope { width: 100%; }
   #standings :is(td, th) { padding: 9px 2px; font-size: 13px; }
   .score-actions button { padding: 0 8px; font-size: 14px; }
 }
@@ -438,9 +451,9 @@ dialog p { color: var(--muted); }
   .league .settings select { padding: 0 2px; }
   .league .minutes input { padding: 0 28px 0 4px; font-size: 16px; }
   .league .minutes span { right: 4px; }
-  .league #actions #scores { width: auto; padding: 0 6px; font-size: 14px; }
-  .league #actions button:not(#next, #scores) { width: 34px; }
-  .league #actions { gap: 4px; flex-wrap: wrap; }
+  #actions #scores { width: auto; padding: 0 6px; font-size: 14px; }
+  #actions button:not(#next, #scores) { width: 34px; }
+  #actions { gap: 4px; flex-wrap: wrap; }
 }
 #printPages { position: fixed; left: -400mm; top: 0; visibility: hidden; pointer-events: none; }
 .sheet { width: 282mm; height: 194mm; display: flex; flex-direction: column; }
@@ -450,6 +463,7 @@ dialog p { color: var(--muted); }
 .sheet .desk { color: var(--tone); border: .6cqw solid; background: white; box-shadow: none; }
 .sheet .chair { border: .4cqw solid var(--tone); }
 @page { size: A4 landscape; margin: 7mm; }
+@page individual { size: A4 portrait; margin: 10mm; }
 @media print {
   * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   :root { background: white; }
@@ -471,6 +485,9 @@ dialog p { color: var(--muted); }
     display: block; position: static; width: 100%; max-width: none; max-height: none; padding: 0; margin: 0;
   }
   #scoreDialog::backdrop { background: transparent; }
-  #scoreDialog :is(button, #scoreTabs, .score-actions) { display: none; }
+  #scoreDialog :is(button, #scoreTabs, #scoreRange, .score-actions) { display: none; }
+  #standings tr { break-inside: avoid; }
   #standings :is(td, th) { padding-block: 6px; }
+  body:not(.league):has(#scoreDialog[open] #standings:not([hidden])) { page: individual; }
+  body:not(.league) #standings :is(td, th) { padding-block: 4px; font-size: 11pt; }
 }
