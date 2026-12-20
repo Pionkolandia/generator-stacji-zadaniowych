@@ -456,7 +456,9 @@ dialog p { color: var(--muted); }
   #actions { gap: 4px; flex-wrap: wrap; }
 }
 #printPages { position: fixed; left: -400mm; top: 0; visibility: hidden; pointer-events: none; }
-#playerPages { display: none; }
+#playerPages, #diplomaPages { display: none; }
+#printDiplomas { color: #075d4a; background: #e4f9ef; border-color: #9bdcc4; }
+#printDiplomas:hover { border-color: #087c68; }
 #printCards { background: #edf2ff; color: var(--primary); border-color: #bccafa; }
 #printCards:hover { border-color: var(--primary); }
 .sheet { width: 282mm; height: 194mm; display: flex; flex-direction: column; }
@@ -535,6 +537,87 @@ dialog p { color: var(--muted); }
   #scoreDialog :is(button, #scoreTabs, #scoreRange, .score-actions) { display: none; }
   #standings tr { break-inside: avoid; }
   #standings :is(td, th) { padding-block: 6px; }
-  body:not(.league):has(#scoreDialog[open] #standings:not([hidden])) { page: individual; }
+  body:not(.league):has(#scoreDialog[open] #standings:not([hidden])):has(#diplomaPages:empty) { page: individual; }
   body:not(.league) #standings :is(td, th) { padding-block: 4px; font-size: 11pt; }
+
+  .drawn #plan:has(#diplomaPages:not(:empty)) > #scoreDialog[open] { display: none; }
+  .drawn #plan > #diplomaPages:not(:empty) { display: block; }
+  .diploma {
+    --blue: #223fba;
+    --gold: #cf9224;
+    position: relative;
+    height: 194mm;
+    break-inside: avoid;
+    border: 1.3mm solid var(--blue);
+    outline: .35mm solid var(--gold);
+    outline-offset: -5mm;
+    padding: 17mm 17mm 10mm;
+    text-align: center;
+    color: #152853;
+    background: linear-gradient(135deg, var(--blue) 22mm, white 22mm 24mm, #f8b738 24mm 27mm, transparent 27mm),
+                linear-gradient(-45deg, var(--blue) 22mm, white 22mm 24mm, #f8b738 24mm 27mm, transparent 27mm);
+  }
+  .diploma + .diploma { break-before: page; }
+  .award-program { font-weight: 800; font-size: 15pt; color: var(--blue); }
+  .award-program::before, .award-program::after {
+    content: ""; display: inline-block; vertical-align: middle;
+    width: 23mm; height: .45mm; background: var(--gold); margin-inline: 5mm;
+  }
+  .award-heading { font: bold 64pt/1.1 Georgia, serif; margin: 3mm 0 2mm; }
+  .award-recipient { font: italic 17pt Georgia, serif; }
+  .award-name {
+    width: 84%;
+    height: 31mm;
+    margin: 0 auto 6mm;
+    display: grid;
+    place-items: center;
+    font-size: 31pt;
+    line-height: 1.08;
+    font-weight: 800;
+    color: var(--blue);
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+    border-bottom: .35mm solid var(--gold);
+  }
+  .award-name.long-name { font-size: 20pt; }
+  .award-place { font: 21pt Georgia, serif; }
+  .award-place strong { font-size: 26pt; }
+  .award-event { font-size: 17pt; font-weight: 700; margin-top: 2mm; }
+  .award-team { margin-top: 2mm; font-size: 14pt; font-weight: 650; }
+  .award-team::before {
+    content: ""; display: inline-block; width: 4mm; height: 4mm; border-radius: 50%;
+    margin-right: 2mm; background: var(--team); vertical-align: middle;
+  }
+  .award-footer {
+    position: absolute;
+    inset: auto 33mm 12mm;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+  }
+  .award-footer img { width: 36mm; }
+  .award-footer span { width: 64mm; padding-top: 2mm; border-top: .3mm solid; font-size: 11pt; }
+  .award-seal {
+    position: absolute;
+    right: 23mm;
+    top: 5mm;
+    width: 24mm;
+    height: 37mm;
+    background: var(--blue);
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 82%, 0 100%);
+  }
+  .award-seal::before, .award-seal::after { content: ""; position: absolute; }
+  .award-seal::before {
+    inset: 6mm 2mm auto;
+    height: 20mm;
+    border-radius: 50%;
+    background: #ffca4c;
+    box-shadow: inset 0 0 0 1mm #f6aa20, inset 0 0 0 1.5mm #ffefbf;
+  }
+  .award-seal::after {
+    inset: 9.5mm 5.5mm auto;
+    height: 13mm;
+    background: white;
+    clip-path: polygon(50% 0, 64% 34%, 100% 38%, 72% 61%, 81% 97%, 50% 77%, 19% 97%, 28% 61%, 0 38%, 36% 34%);
+  }
 }

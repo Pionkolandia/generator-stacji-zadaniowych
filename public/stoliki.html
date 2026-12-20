@@ -6,8 +6,8 @@
     <meta name="description" content="Rozlosuj uczniów do stolików na lekcję lub turniej. Wyświetl plan miejsc na tablicy lub wydrukuj na jednej stronie A4.">
     <title>Losowanie stolików | Stacje zadaniowe</title>
     <link rel="icon" href="/assets/favicon.png">
-    <link rel="stylesheet" href="/stoliki.css?v=7">
-    <script defer src="/stoliki.js?v=7"></script>
+    <link rel="stylesheet" href="/stoliki.css?v=8">
+    <script defer src="/stoliki.js?v=8"></script>
   </head>
   <body>
     <main>
@@ -135,6 +135,7 @@
             <div id="scoreEntries"></div>
             <div id="standings" hidden></div>
             <div class="score-actions">
+              <button id="printDiplomas" hidden><svg aria-hidden="true"><use href="/assets/stoliki-icons.svg#Printer"></use></svg>Drukuj dyplomy</button>
               <button id="printScores">Drukuj / PDF</button>
               <button id="scoreAction" class="primary"></button>
             </div>
@@ -151,6 +152,24 @@
           </dialog>
           <div id="printPages" aria-hidden="true"></div>
           <div id="playerPages" aria-hidden="true"></div>
+          <div id="diplomaPages" aria-hidden="true"></div>
+          <template id="diplomaTemplate">
+            <section class="diploma">
+              <div class="award-seal"></div>
+              <div class="award-program">Szkoła jest SMART!</div>
+              <div class="award-heading">Dyplom</div>
+              <div class="award-recipient">otrzymuje</div>
+              <div class="award-name"></div>
+              <div class="award-place">za zajęcie <strong></strong></div>
+              <div class="award-event"></div>
+              <div class="award-team" hidden></div>
+              <div class="award-footer">
+                <span>Miejscowość i data</span>
+                <img src="/assets/characters/hello.png" alt="">
+                <span>Podpis organizatora</span>
+              </div>
+            </section>
+          </template>
         </section>
       </div>
     </main>

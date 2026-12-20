@@ -202,6 +202,14 @@ function leagueStandings(scores) {
   return rankRows(rows, false);
 }
 
+// Expand a team result into four individual awards. Use the existing ranks
+// (including ties) and roster IDs, not the position in the sorted table.
+function diplomaRecipients(rows) {
+  return rows.flatMap(({team, id, rank}) => team === undefined
+    ? [{id, rank}]
+    : [0,1,2,3].map(offset => ({id: team * 4 + offset, team, rank})));
+}
+
 function rankRows(rows, highestWins) {
   const complete = rows[0].rounds.map((_, i) => rows.every(row => row.rounds[i] !== null));
   for (const row of rows) {
@@ -248,7 +256,7 @@ const wideSeats = {
 };
 
 if (typeof module !== "undefined") {
-  module.exports = {parseNames, numberedClass, formatTime, roundTimer, groupSizes, drawRounds, leagueRounds, playerTables, teamMembers, teamScore, leagueStandings, classicTable, classicStandings, gridFor, seats, wideSeats};
+  module.exports = {parseNames, numberedClass, formatTime, roundTimer, groupSizes, drawRounds, leagueRounds, playerTables, teamMembers, teamScore, leagueStandings, classicTable, classicStandings, diplomaRecipients, gridFor, seats, wideSeats};
 } else {
   start();
 }
@@ -622,6 +630,7 @@ function start() {
   const scoreDialog = $("scoreDialog");
   const entries = $("scoreEntries");
   const standings = $("standings");
+  const diplomas = $("printDiplomas");
   const action = $("scoreAction");
   $("scores").onclick = () => openScores(round);
   $("closeScores").onclick = () => scoreDialog.close();
@@ -643,6 +652,8 @@ function start() {
     entries.hidden = ranking;
     standings.hidden = !ranking;
     $("printScores").hidden = !ranking;
+    diplomas.hidden = true;
+    diplomas.onclick = null;
     entries.replaceChildren();
     standings.replaceChildren();
     $("scoreRange").hidden = !ranking || isLeague() || scores.length === 1;
@@ -736,6 +747,8 @@ function start() {
     const missing = complete.indexOf(false);
     const counted = complete.filter(Boolean).length;
     const final = scope.value === "all" && missing < 0;
+    diplomas.hidden = !final;
+    diplomas.onclick = final ? () => printDiplomas(rows) : null;
     const title = row => league ? teams[row.team] : names[row.id];
     const winners = rows.filter(row => row.rank === 1).map(title);
     $("scoreTitle").textContent = final ? "Klasyfikacja końcowa" :
@@ -785,6 +798,35 @@ function start() {
       action.textContent = "Nowa sesja";
       action.onclick = editSetup;
     }
+  }
+
+  async function printDiplomas(rows) {
+    if (document.fullscreenElement) await document.exitFullscreen();
+    const pages = $("diplomaPages");
+    const template = $("diplomaTemplate");
+    pages.replaceChildren();
+    for (const {id, team, rank} of diplomaRecipients(rows)) {
+      const sheet = template.content.firstElementChild.cloneNode(true);
+      const name = names[id];
+      if (/^Nr \d+$/.test(name)) {
+        sheet.querySelector(".award-recipient").textContent = "otrzymuje gracz nr " + name.slice(3);
+      } else {
+        const label = sheet.querySelector(".award-name");
+        label.textContent = name;
+        if (name.length > 32) label.classList.add("long-name");
+      }
+      sheet.querySelector(".award-place strong").textContent = rank + ". miejsca";
+      sheet.querySelector(".award-event").textContent =
+        "w turnieju Taco Loco · " + (team === undefined ? "Klasyk" : "Liga taquerii");
+      if (team !== undefined) {
+        const group = sheet.querySelector(".award-team");
+        group.hidden = false;
+        group.dataset.team = team;
+        group.textContent = "Drużyna: " + teams[team];
+      }
+      pages.append(sheet);
+    }
+    window.print();
   }
 
   $("printScores").onclick = async () => {
@@ -878,6 +920,7 @@ function start() {
     window.print();
   });
   window.addEventListener("afterprint", () => {
+    $("diplomaPages").replaceChildren();
     $("playerPages").replaceChildren();
     for (const page of $("printPages").children) page.hidden = false;
   });
@@ -903,6 +946,8 @@ function start() {
     entries.replaceChildren();
     standings.replaceChildren();
     action.onclick = null;
+    diplomas.onclick = null;
+    $("diplomaPages").replaceChildren();
     $("scoreNote").textContent = "";
     $("printPages").replaceChildren();
     $("playerPages").replaceChildren();

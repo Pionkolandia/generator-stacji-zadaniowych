@@ -2,7 +2,26 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const {parseNames, numberedClass, formatTime, roundTimer, groupSizes, drawRounds, leagueRounds, playerTables, teamMembers, leagueStandings, classicTable, classicStandings, gridFor, seats, wideSeats} = require("../stoliki.js");
+const {parseNames, numberedClass, formatTime, roundTimer, groupSizes, drawRounds, leagueRounds, playerTables, teamMembers, leagueStandings, classicTable, classicStandings, diplomaRecipients, gridFor, seats, wideSeats} = require("../stoliki.js");
+
+test("Klasyk diplomas keep individual ranks after ties and corrections", () => {
+  const cards = [5,0,0,2];
+  const awards = () => diplomaRecipients(classicStandings([[[0,1,2,3]]], [cards]).rows);
+  assert.deepEqual(awards(), [{id:1,rank:1},{id:2,rank:1},{id:3,rank:3},{id:0,rank:4}]);
+  cards[1] = 4;
+  assert.deepEqual(awards(), [{id:2,rank:1},{id:3,rank:2},{id:1,rank:3},{id:0,rank:4}]);
+});
+
+test("Liga awards one diploma per student with the team's actual shared rank", () => {
+  const {rows} = leagueStandings([[3,2,4,0, 0,1,2,1, 1,1,1,1]]);
+  const awards = diplomaRecipients(rows);
+  assert.equal(awards.length, 12);
+  assert.deepEqual(awards.map(a => a.id), [4,5,6,7,8,9,10,11,0,1,2,3]);
+  for (const {id, team, rank} of awards) {
+    assert.equal(team, Math.floor(id / 4));
+    assert.equal(rank, team === 0 ? 3 : 1);
+  }
+});
 
 test("player cards follow original IDs and one-based tables throughout the draw", () => {
   for (const schedule of [drawRounds(11, 4, 3), drawRounds(5, 5, 1), leagueRounds(4), leagueRounds(3, 15)]) {
