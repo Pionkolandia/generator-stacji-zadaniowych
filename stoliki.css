@@ -470,7 +470,62 @@ dialog p { color: var(--muted); }
 #logoFormats, #logoError { font-size: 14px; }
 #logoError:not(:empty) { color: #a1380f; margin-top: 8px; }
 #logoPreview { width: 76px; height: 60px; padding: 4px; object-fit: contain; border-radius: 6px; border: 1px solid var(--line); }
-#printDiplomas:disabled { opacity: .6; cursor: wait; }
+#previewDiplomas { color: var(--primary); background: #edf2ff; border-color: #bccafa; }
+#previewDiplomas:hover { border-color: var(--primary); }
+#printDiplomas:disabled, #previewDiplomas:disabled { opacity: .6; cursor: wait; }
+#diplomaPreview {
+  width: min(96%, clamp(560px, calc((100dvh - 190px) * 1.414 + 40px), 1020px));
+  max-width: 96%;
+  max-height: 96dvh;
+  background: #edf1f8;
+}
+.preview-bar { padding: 12px 18px; background: white; }
+.preview-actions, .preview-nav { display: flex; align-items: center; gap: 8px; }
+.preview-actions { flex-wrap: wrap; }
+.preview-nav { flex: 1 1 220px; min-width: 0; }
+.preview-nav button, #zoomDiploma { flex: none; width: 44px; padding: 0; }
+.preview-nav button:disabled { opacity: .4; cursor: default; }
+#nextDiploma svg { transform: rotate(180deg); }
+#previewStudent {
+  min-width: 0;
+  flex: 1;
+  height: 44px;
+  font: inherit;
+  font-weight: 650;
+  color: inherit;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0 8px;
+  text-overflow: ellipsis;
+}
+#previewCount { font-size: 14px; font-variant-numeric: tabular-nums; min-width: 62px; text-align: center; }
+#previewViewport {
+  position: relative;
+  margin: 16px 18px;
+  aspect-ratio: 297 / 210;
+  overflow: clip;
+  background: white;
+  box-shadow: 0 3px 14px #13204420;
+}
+#previewPaper {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 297mm;
+  height: 210mm;
+  padding: 7mm;
+  transform-origin: top left;
+  transform: scale(var(--fit, 0));
+}
+#previewViewport.enlarged { height: min(62dvh, 210mm); aspect-ratio: auto; overflow: auto; }
+#previewViewport.enlarged #previewPaper { transform: none; }
+@media screen and (max-width: 620px) {
+  .preview-bar { padding: 10px; }
+  .preview-nav { flex-basis: 100%; }
+  #printFromPreview { flex: 1; padding-inline: 6px; font-size: 14px; }
+  #previewViewport { margin: 10px; }
+}
 @media screen and (max-width: 700px) {
   #diplomaDetails .settings { grid-template-columns: 1fr; }
 }
@@ -557,6 +612,11 @@ dialog p { color: var(--muted); }
 
   .drawn #plan:has(#diplomaPages:not(:empty)) > #scoreDialog[open] { display: none; }
   .drawn #plan > #diplomaPages:not(:empty) { display: block; }
+  #diplomaPreview::backdrop { background: transparent; }
+}
+
+/* These rules apply to both the A4 preview and the printed document. */
+@media all {
   .diploma {
     --blue: #223fba;
     --gold: #cf9224;

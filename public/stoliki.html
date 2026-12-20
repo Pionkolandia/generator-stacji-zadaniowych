@@ -6,8 +6,8 @@
     <meta name="description" content="Rozlosuj uczniów do stolików na lekcję lub turniej. Wyświetl plan miejsc na tablicy lub wydrukuj na jednej stronie A4.">
     <title>Losowanie stolików | Stacje zadaniowe</title>
     <link rel="icon" href="/assets/favicon.png">
-    <link rel="stylesheet" href="/stoliki.css?v=11">
-    <script defer src="/stoliki.js?v=11"></script>
+    <link rel="stylesheet" href="/stoliki.css?v=12">
+    <script defer src="/stoliki.js?v=12"></script>
   </head>
   <body>
     <main>
@@ -163,9 +163,29 @@
               <p id="logoError" role="alert"></p>
             </fieldset>
             <div class="score-actions">
+              <button id="previewDiplomas" aria-haspopup="dialog" hidden>Podgląd dyplomu</button>
               <button id="printDiplomas" hidden><svg aria-hidden="true"><use href="/assets/stoliki-icons.svg#Printer"></use></svg>Drukuj dyplomy</button>
               <button id="printScores">Drukuj / PDF</button>
               <button id="scoreAction" class="primary"></button>
+            </div>
+          </dialog>
+          <dialog id="diplomaPreview" aria-labelledby="previewTitle">
+            <div class="row preview-bar">
+              <h2 id="previewTitle">Podgląd dyplomu</h2>
+              <button class="quiet" id="closePreview">Wróć do danych</button>
+            </div>
+            <div id="previewViewport">
+              <div id="previewPaper"></div>
+            </div>
+            <div class="preview-bar preview-actions">
+              <div class="preview-nav">
+                <button id="prevDiploma" title="Poprzedni dyplom" aria-label="Poprzedni dyplom"><svg aria-hidden="true"><use href="/assets/stoliki-icons.svg#ArrowLeft"></use></svg></button>
+                <select id="previewStudent" aria-label="Wybierz ucznia"></select>
+                <button id="nextDiploma" title="Następny dyplom" aria-label="Następny dyplom"><svg aria-hidden="true"><use href="/assets/stoliki-icons.svg#ArrowLeft"></use></svg></button>
+              </div>
+              <span id="previewCount" aria-live="polite"></span>
+              <button id="zoomDiploma" title="Powiększ dyplom" aria-label="Powiększ dyplom"><svg aria-hidden="true"><use href="/assets/stoliki-icons.svg#Maximize"></use></svg></button>
+              <button id="printFromPreview" class="primary"><svg aria-hidden="true"><use href="/assets/stoliki-icons.svg#Printer"></use></svg>Drukuj wszystkie</button>
             </div>
           </dialog>
           <dialog id="printOptions" aria-labelledby="printTitle">

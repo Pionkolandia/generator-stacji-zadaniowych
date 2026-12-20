@@ -637,6 +637,7 @@ function start() {
   const entries = $("scoreEntries");
   const standings = $("standings");
   const diplomas = $("printDiplomas");
+  const previewButton = $("previewDiplomas");
   const action = $("scoreAction");
   $("scores").onclick = () => openScores(round);
   $("closeScores").onclick = () => scoreDialog.close();
@@ -658,9 +659,9 @@ function start() {
     entries.hidden = ranking;
     standings.hidden = !ranking;
     $("printScores").hidden = !ranking;
-    diplomas.hidden = true;
+    previewButton.hidden = diplomas.hidden = true;
     $("diplomaDetails").hidden = true;
-    diplomas.onclick = null;
+    previewButton.onclick = diplomas.onclick = null;
     entries.replaceChildren();
     standings.replaceChildren();
     $("scoreRange").hidden = !ranking || isLeague() || scores.length === 1;
@@ -754,9 +755,10 @@ function start() {
     const missing = complete.indexOf(false);
     const counted = complete.filter(Boolean).length;
     const final = scope.value === "all" && missing < 0;
-    diplomas.hidden = !final;
+    previewButton.hidden = diplomas.hidden = !final;
     $("diplomaDetails").hidden = !final;
-    diplomas.onclick = final ? () => printDiplomas(rows) : null;
+    diplomas.onclick = final ? () => prepareDiplomas(rows, false) : null;
+    previewButton.onclick = final ? () => prepareDiplomas(rows, true) : null;
     const title = row => league ? teams[row.team] : names[row.id];
     const winners = rows.filter(row => row.rank === 1).map(title);
     $("scoreTitle").textContent = final ? "Klasyfikacja końcowa" :
@@ -838,7 +840,7 @@ function start() {
     const image = new Image();
     const url = URL.createObjectURL(file);
     image.src = url;
-    diplomas.disabled = true;
+    previewButton.disabled = diplomas.disabled = true;
     try {
       await image.decode();
       if (logoInput.files[0] !== file) return;
@@ -854,21 +856,62 @@ function start() {
       }
     } finally {
       if (logoPreview.src !== url) URL.revokeObjectURL(url);
-      if (!logoInput.files.length) diplomas.disabled = false;
+      if (!logoInput.files.length) previewButton.disabled = diplomas.disabled = false;
     }
   };
 
-  async function printDiplomas(rows) {
+  const previewDialog = $("diplomaPreview");
+  const previewStudent = $("previewStudent");
+  const viewport = $("previewViewport");
+  const paper = $("previewPaper");
+  const pages = $("diplomaPages");
+  const zoom = $("zoomDiploma");
+
+  // Keep the print geometry in millimetres and scale the entire sheet together.
+  new ResizeObserver(() => {
+    if (viewport.clientWidth) paper.style.setProperty("--fit", viewport.clientWidth / paper.offsetWidth);
+  }).observe(viewport);
+
+  function showDiploma(index) {
+    previewStudent.selectedIndex = index;
+    paper.replaceChildren(pages.children[index].cloneNode(true));
+    $("previewCount").textContent = (index + 1) + " z " + pages.childElementCount;
+    $("prevDiploma").disabled = index === 0;
+    $("nextDiploma").disabled = index === pages.childElementCount - 1;
+  }
+
+  function setZoom(enlarged) {
+    viewport.classList.toggle("enlarged", enlarged);
+    zoom.title = enlarged ? "Dopasuj do okna" : "Powiększ dyplom";
+    zoom.setAttribute("aria-label", zoom.title);
+    zoom.querySelector("use").setAttribute("href", "/assets/stoliki-icons.svg#" + (enlarged ? "Minimize" : "Maximize"));
+    viewport.scrollTo(enlarged ? (paper.offsetWidth - viewport.clientWidth) / 2 : 0, 0);
+  }
+
+  zoom.onclick = () => setZoom(!viewport.classList.contains("enlarged"));
+  previewStudent.onchange = () => showDiploma(previewStudent.selectedIndex);
+  $("prevDiploma").onclick = () => showDiploma(previewStudent.selectedIndex - 1);
+  $("nextDiploma").onclick = () => showDiploma(previewStudent.selectedIndex + 1);
+  $("printFromPreview").onclick = () => window.print();
+  $("closePreview").onclick = () => previewDialog.close();
+  previewDialog.onclose = () => {
+    paper.replaceChildren();
+    previewStudent.replaceChildren();
+    pages.replaceChildren();
+    setZoom(false);
+  };
+
+  async function prepareDiplomas(rows, previewOnly) {
     const date = $("diplomaDate");
     if (!date.reportValidity()) return;
     const school = $("diplomaSchool").value.trim();
     const teacher = $("diplomaTeacher").value.trim();
     const location = diplomaLocation($("diplomaTown").value, date.valueAsDate);
     if (document.fullscreenElement) await document.exitFullscreen();
-    const pages = $("diplomaPages");
     const template = $("diplomaTemplate");
     pages.replaceChildren();
-    for (const {id, team, rank} of diplomaRecipients(rows)) {
+    const recipients = diplomaRecipients(rows);
+    for (const {id, team, rank} of recipients) {
       const sheet = template.content.firstElementChild.cloneNode(true);
       if (!logoPreview.hidden) {
         const logo = new Image();
@@ -910,7 +953,17 @@ function start() {
         return;
       }
     }
-    window.print();
+    if (!scoreDialog.open || !pages.childElementCount) {
+      pages.replaceChildren();
+      return;
+    }
+    if (previewOnly) {
+      previewStudent.replaceChildren(...recipients.map(({id}) => new Option(names[id], id)));
+      showDiploma(0);
+      previewDialog.showModal();
+    } else {
+      window.print();
+    }
   }
 
   $("printScores").onclick = async () => {
@@ -1004,7 +1057,7 @@ function start() {
     window.print();
   });
   window.addEventListener("afterprint", () => {
-    $("diplomaPages").replaceChildren();
+    if (!previewDialog.open) pages.replaceChildren();
     $("playerPages").replaceChildren();
     for (const page of $("printPages").children) page.hidden = false;
   });
@@ -1025,12 +1078,13 @@ function start() {
     clock.hidden = true;
     schedule = [];
     scores = [];
+    previewDialog.close();
     scoreDialog.close();
     options.close();
     entries.replaceChildren();
     standings.replaceChildren();
     action.onclick = null;
-    diplomas.onclick = null;
+    previewButton.onclick = diplomas.onclick = null;
     clearLogo();
     for (const field of $("diplomaDetails").querySelectorAll("input")) field.value = "";
     $("diplomaPages").replaceChildren();
