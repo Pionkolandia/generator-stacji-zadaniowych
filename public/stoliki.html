@@ -6,8 +6,8 @@
     <meta name="description" content="Rozlosuj uczniów do stolików na lekcję lub turniej. Wyświetl plan miejsc na tablicy lub wydrukuj na jednej stronie A4.">
     <title>Losowanie stolików | Stacje zadaniowe</title>
     <link rel="icon" href="/assets/favicon.png">
-    <link rel="stylesheet" href="/stoliki.css?v=10">
-    <script defer src="/stoliki.js?v=10"></script>
+    <link rel="stylesheet" href="/stoliki.css?v=11">
+    <script defer src="/stoliki.js?v=11"></script>
   </head>
   <body>
     <main>
@@ -150,6 +150,17 @@
                   <input id="diplomaDate" type="date" min="0001-01-01" max="9999-12-31" autocomplete="off">
                 </label>
               </div>
+              <div class="logo-picker">
+                <img id="logoPreview" alt="Podgląd logo szkoły" hidden>
+                <div class="logo-info">
+                  <label for="diplomaLogo">Logo szkoły</label>
+                  <p id="logoFormats">PNG, JPG lub WebP do 5 MB</p>
+                </div>
+                <input id="diplomaLogo" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+                <button type="button" id="chooseLogo" aria-describedby="logoFormats">Wybierz logo</button>
+                <button type="button" id="removeLogo" class="quiet" hidden>Usuń logo</button>
+              </div>
+              <p id="logoError" role="alert"></p>
             </fieldset>
             <div class="score-actions">
               <button id="printDiplomas" hidden><svg aria-hidden="true"><use href="/assets/stoliki-icons.svg#Printer"></use></svg>Drukuj dyplomy</button>

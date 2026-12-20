@@ -808,6 +808,56 @@ function start() {
     }
   }
 
+  const logoInput = $("diplomaLogo");
+  const logoPreview = $("logoPreview");
+  $("chooseLogo").onclick = () => logoInput.click();
+
+  function clearLogo() {
+    logoInput.value = "";
+    if (logoPreview.src) URL.revokeObjectURL(logoPreview.src);
+    logoPreview.removeAttribute("src");
+    logoPreview.hidden = true;
+    $("removeLogo").hidden = true;
+    $("chooseLogo").textContent = "Wybierz logo";
+    $("logoError").textContent = "";
+  }
+  $("removeLogo").onclick = clearLogo;
+
+  logoInput.onchange = async () => {
+    const file = logoInput.files[0];
+    if (!file) return;
+    $("logoError").textContent = "";
+    if (!["image/png", "image/jpeg", "image/webp"].includes(file.type) || file.size > 5 * 1024 * 1024) {
+      $("logoError").textContent = "Wybierz obraz PNG, JPG lub WebP o rozmiarze do 5 MB.";
+      logoInput.value = "";
+      return;
+    }
+
+    // Validate locally before replacing a working logo. Resetting the session
+    // or choosing a different file invalidates an in-flight decode.
+    const image = new Image();
+    const url = URL.createObjectURL(file);
+    image.src = url;
+    diplomas.disabled = true;
+    try {
+      await image.decode();
+      if (logoInput.files[0] !== file) return;
+      clearLogo();
+      logoPreview.src = url;
+      logoPreview.hidden = false;
+      $("removeLogo").hidden = false;
+      $("chooseLogo").textContent = "Zmień logo";
+    } catch {
+      if (logoInput.files[0] === file) {
+        $("logoError").textContent = "Nie udało się odczytać obrazu. Wybierz inny plik.";
+        logoInput.value = "";
+      }
+    } finally {
+      if (logoPreview.src !== url) URL.revokeObjectURL(url);
+      if (!logoInput.files.length) diplomas.disabled = false;
+    }
+  };
+
   async function printDiplomas(rows) {
     const date = $("diplomaDate");
     if (!date.reportValidity()) return;
@@ -820,6 +870,13 @@ function start() {
     pages.replaceChildren();
     for (const {id, team, rank} of diplomaRecipients(rows)) {
       const sheet = template.content.firstElementChild.cloneNode(true);
+      if (!logoPreview.hidden) {
+        const logo = new Image();
+        logo.className = "award-logo";
+        logo.alt = "Logo szkoły";
+        logo.src = logoPreview.src;
+        sheet.prepend(logo);
+      }
       const schoolLabel = sheet.querySelector(".award-school");
       schoolLabel.textContent = school;
       if (school.length > 100) schoolLabel.classList.add("long-name");
@@ -843,6 +900,15 @@ function start() {
         group.textContent = "Drużyna: " + teams[team];
       }
       pages.append(sheet);
+    }
+    if (!logoPreview.hidden) {
+      try {
+        await Promise.all(Array.from(pages.querySelectorAll(".award-logo"), img => img.decode()));
+      } catch {
+        pages.replaceChildren();
+        $("logoError").textContent = "Nie udało się przygotować logo do druku. Wybierz je ponownie lub usuń.";
+        return;
+      }
     }
     window.print();
   }
@@ -965,6 +1031,7 @@ function start() {
     standings.replaceChildren();
     action.onclick = null;
     diplomas.onclick = null;
+    clearLogo();
     for (const field of $("diplomaDetails").querySelectorAll("input")) field.value = "";
     $("diplomaPages").replaceChildren();
     $("scoreNote").textContent = "";

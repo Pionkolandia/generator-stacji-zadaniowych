@@ -465,6 +465,12 @@ dialog p { color: var(--muted); }
 #diplomaDetails .settings { grid-template-columns: 1fr 1fr; margin: 10px 0 0; }
 #diplomaDetails label { min-width: 0; font-size: 14px; }
 #diplomaDetails input { min-width: 0; height: 44px; font-size: 16px; font-weight: 500; }
+.logo-picker { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 14px; }
+.logo-info { flex: 1 1 170px; }
+#logoFormats, #logoError { font-size: 14px; }
+#logoError:not(:empty) { color: #a1380f; margin-top: 8px; }
+#logoPreview { width: 76px; height: 60px; padding: 4px; object-fit: contain; border-radius: 6px; border: 1px solid var(--line); }
+#printDiplomas:disabled { opacity: .6; cursor: wait; }
 @media screen and (max-width: 700px) {
   #diplomaDetails .settings { grid-template-columns: 1fr; }
 }
@@ -563,10 +569,14 @@ dialog p { color: var(--muted); }
     padding: 17mm 17mm 10mm;
     text-align: center;
     color: #152853;
-    background: linear-gradient(135deg, var(--blue) 22mm, white 22mm 24mm, #f8b738 24mm 27mm, transparent 27mm),
+    --corner: 22mm;
+    background: linear-gradient(135deg, var(--blue) var(--corner), white var(--corner) calc(var(--corner) + 2mm),
+                  #f8b738 calc(var(--corner) + 2mm) calc(var(--corner) + 5mm), transparent calc(var(--corner) + 5mm)),
                 linear-gradient(-45deg, var(--blue) 22mm, white 22mm 24mm, #f8b738 24mm 27mm, transparent 27mm);
   }
   .diploma + .diploma { break-before: page; }
+  .diploma:has(.award-logo) { --corner: 8mm; }
+  .award-logo { position: absolute; top: 10mm; left: 12mm; width: 36mm; height: 33mm; object-fit: contain; }
   .award-program { font-weight: 800; font-size: 15pt; color: var(--blue); }
   .award-program::before, .award-program::after {
     content: ""; display: inline-block; vertical-align: middle;
