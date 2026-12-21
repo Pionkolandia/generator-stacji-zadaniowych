@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Gry według umiejętności | Stacje zadaniowe</title>
+    <meta name="description" content="Wyszukaj gry SmartGames na lekcję. Porównaj, które tytuły angażują logiczne myślenie, planowanie, pamięć, liczenie i inne umiejętności.">
+    <link rel="icon" href="/assets/favicon.png">
+    <link rel="stylesheet" href="/gry.css?v=1">
+    <script defer src="/game-catalog.js?v=20260722-5"></script>
+    <script defer src="/game-skills.js?v=1"></script>
+    <script defer src="/gry.js?v=1"></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div>
+          <a href="/"><svg aria-hidden="true"><use href="/assets/stoliki-icons.svg#ArrowLeft"></use></svg>Stacje zadaniowe</a>
+          <h1>Gry według umiejętności</h1>
+        </div>
+        <img src="/assets/characters/thinking.png" alt="" width="90" height="98">
+        <label class="search">
+          <svg aria-hidden="true"><use href="/assets/skills-icons.svg#search"></use></svg>
+          <input type="search" id="query" placeholder="Szukaj gry po tytule" aria-label="Szukaj gry po tytule">
+        </label>
+      </header>
+      <noscript>Włącz JavaScript, aby przeglądać gry.</noscript>
+      <div class="workspace">
+        <nav aria-label="Umiejętności">
+          <h2>Umiejętności</h2>
+          <div id="filters"></div>
+          <select id="mobileFilter" aria-label="Filtruj według umiejętności"></select>
+        </nav>
+        <section aria-labelledby="heading">
+          <div class="summary">
+            <div class="ring" id="share"><strong></strong><small>katalogu</small></div>
+            <div class="summary-text">
+              <h2 id="heading" tabindex="-1"></h2>
+              <p id="description"></p>
+            </div>
+          </div>
+          <div class="tools">
+            <strong id="results" role="status"></strong>
+            <button id="about"><svg aria-hidden="true"><use href="/assets/skills-icons.svg#info"></use></svg>Jak czytać skalę?</button>
+          </div>
+          <div class="grid" id="games"></div>
+          <div id="empty" hidden>
+            <h3>Brak pasujących gier</h3>
+            <button id="reset">Wyczyść filtry</button>
+          </div>
+        </section>
+      </div>
+    </main>
+    <dialog id="profile" aria-labelledby="gameName">
+      <button class="close" aria-label="Zamknij"><svg aria-hidden="true"><use href="/assets/skills-icons.svg#x"></use></svg></button>
+      <div class="game-intro">
+        <img id="cover" alt="" width="145" height="152">
+        <div>
+          <h2 id="gameName"></h2>
+          <p id="task"></p>
+          <a id="publisher" target="_blank" rel="noopener noreferrer">Opis gry w IUVI Games<svg aria-hidden="true"><use href="/assets/skills-icons.svg#arrow-up-right"></use></svg></a>
+        </div>
+      </div>
+      <h3>Dopasowanie do umiejętności</h3>
+      <div class="axis"><span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span></div>
+      <div id="breakdown"></div>
+      <p class="note">Autorska ocena roli umiejętności w grze, nie pomiar postępów ucznia.</p>
+    </dialog>
+    <dialog id="method" aria-labelledby="methodTitle">
+      <button class="close" aria-label="Zamknij"><svg aria-hidden="true"><use href="/assets/skills-icons.svg#x"></use></svg></button>
+      <h2 id="methodTitle">Jak czytać skalę?</h2>
+      <p>To orientacyjna, autorska klasyfikacja oparta na zasadach i opisach gier IUVI Games. Nie jest oceną producenta ani miarą postępów ucznia.</p>
+      <dl>
+        <dt>100%</dt><dd>Główna umiejętność w grze</dd>
+        <dt>75%</dt><dd>Ważna w większości zadań</dd>
+        <dt>50%</dt><dd>Pomocna przy rozwiązywaniu zadań</dd>
+        <dt>25%</dt><dd>Przydatna w niektórych sytuacjach</dd>
+        <dt>0%</dt><dd>Poza profilem gry</dd>
+      </dl>
+      <p>Każda umiejętność ma własną skalę. Wyników nie sumujemy. Koło nad listą pokazuje, jaka część katalogu pasuje do filtrów.</p>
+    </dialog>
+  </body>
+</html>
